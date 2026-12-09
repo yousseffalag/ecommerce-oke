@@ -1,0 +1,106 @@
+services:
+  customer-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: "${CUSTOMER_DB_USER:?Set CUSTOMER_DB_USER in .env}"
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD: "${CUSTOMER_DB_PASSWORD:?Set CUSTOMER_DB_PASSWORD in .env}"
+    volumes:
+    - customer-db:/var/lib/postgresql/data
+    - ./sql/customer.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U app
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  customer-service:
+    build: ./customer-service
+    environment:
+      OIDC_ISSUER_URI: ${OIDC_ISSUER_URI:-}
+      OIDC_JWKS_URI: ${OIDC_JWKS_URI:-}
+      OIDC_API_AUDIENCE: ${OIDC_API_AUDIENCE:-}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://customer-db:5432/app
+      SPRING_DATASOURCE_USERNAME: "${CUSTOMER_DB_USER}"
+      SPRING_DATASOURCE_PASSWORD: "${CUSTOMER_DB_PASSWORD}"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+    depends_on:
+      customer-db:
+        condition: service_healthy
+    ports:
+    - 127.0.0.1:8082:8082
+  inventory-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: "${CUSTOMER_DB_USER:?Set CUSTOMER_DB_USER in .env}"
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD: "${CUSTOMER_DB_PASSWORD:?Set CUSTOMER_DB_PASSWORD in .env}"
+    volumes:
+    - inventory-db:/var/lib/postgresql/data
+    - ./sql/inventory.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U app
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  inventory-service:
+    build: ./inventory-service
+    environment:
+      OIDC_ISSUER_URI: ${OIDC_ISSUER_URI:-}
+      OIDC_JWKS_URI: ${OIDC_JWKS_URI:-}
+      OIDC_API_AUDIENCE: ${OIDC_API_AUDIENCE:-}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://inventory-db:5432/app
+      SPRING_DATASOURCE_USERNAME: "${CUSTOMER_DB_USER}"
+      SPRING_DATASOURCE_PASSWORD: "${CUSTOMER_DB_PASSWORD}"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+    depends_on:
+      inventory-db:
+        condition: service_healthy
+    ports:
+    - 127.0.0.1:8083:8083
+  billing-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: "${CUSTOMER_DB_USER:?Set CUSTOMER_DB_USER in .env}"
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD: "${CUSTOMER_DB_PASSWORD:?Set CUSTOMER_DB_PASSWORD in .env}"
+    volumes:
+    - billing-db:/var/lib/postgresql/data
+    - ./sql/billing.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U app
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  billing-service:
+    build: ./billing-service
+    environment:
+      OIDC_ISSUER_URI: ${OIDC_ISSUER_URI:-}
+      OIDC_JWKS_URI: ${OIDC_JWKS_URI:-}
+      OIDC_API_AUDIENCE: ${OIDC_API_AUDIENCE:-}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+      BILLING_OIDC_ENABLED: ${BILLING_OIDC_ENABLED:-false}
+      BILLING_OIDC_TOKEN_URI: ${BILLING_OIDC_TOKEN_URI:-}
+      BILLING_OIDC_CLIENT_ID: ${BILLING_OIDC_CLIENT_ID:-}
+      BILLING_OIDC_CLIENT_SECRET: "${BILLING_OIDC_CLIENT_SECRET:-}"
+      BILLING_OIDC_SCOPES: ${BILLING_OIDC_SCOPES:-customers.read,products.read}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://billing-db:5432/app
+      SPRING_DATASOURCE_USERNAME: "${CUSTOMER_DB_USER}"
+      SPRING_DATASOURCE_PASSWORD: "${CUSTOMER_DB_PASSWORD}"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+    depends_on:
+      billing-db:
+        condition: service_healthy
+    ports:
+    - 127.0.0.1:8084:8084
+volumes:
+  customer-db: {}
+  inventory-db: {}
+  billing-db: {}

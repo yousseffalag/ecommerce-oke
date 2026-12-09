@@ -1,0 +1,82 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: inventory-db-init-test-228-v3
+  namespace: commerce
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: inventory-db-init
+    spec:
+      restartPolicy: Never
+      tolerations:
+        - key: oci.oraclecloud.com/application-resource-only
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: psql
+          image: docker.io/library/postgres:18
+          command:
+            - sh
+            - -ec
+            - |
+              export PSQL_URL="${SPRING_DATASOURCE_URL#jdbc:}"
+              export ADMIN_URL="$(printf '%s' "$PSQL_URL" | sed -E 's#(/)[^/?]*(\?.*)?$#\1postgres\2#')"
+              export PGUSER=ecommerce_admin
+              export PGPASSWORD="$PGADMIN_PASSWORD"
+              psql "$ADMIN_URL" -v ON_ERROR_STOP=1 \
+                -v app_username="$SPRING_DATASOURCE_USERNAME" \
+                -v app_password="$SPRING_DATASOURCE_PASSWORD" \
+                -f /sql/inventory-bootstrap.sql
+              export PGUSER="$SPRING_DATASOURCE_USERNAME"
+              export PGPASSWORD="$SPRING_DATASOURCE_PASSWORD"
+              psql "$PSQL_URL" -v ON_ERROR_STOP=1 -f /sql/inventory.sql
+              psql "$PSQL_URL" -v ON_ERROR_STOP=1 -c "SELECT current_user AS db_role, current_database() AS db_name, ssl AS tls FROM pg_stat_ssl WHERE pid=pg_backend_pid();"
+          env:
+            - name: SPRING_DATASOURCE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: inventory-service-db
+                  key: SPRING_DATASOURCE_URL
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: inventory-service-db
+                  key: SPRING_DATASOURCE_USERNAME
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: inventory-service-db
+                  key: SPRING_DATASOURCE_PASSWORD
+            - name: PGADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: customer-db-admin
+                  key: PGADMIN_PASSWORD
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+              oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+            limits:
+              memory: 128Mi
+              oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+          volumeMounts:
+            - name: schema
+              mountPath: /sql
+              readOnly: true
+            - name: db-ca
+              mountPath: /etc/oci-postgresql
+              readOnly: true
+      volumes:
+        - name: schema
+          configMap:
+            name: inventory-db-schema
+        - name: db-ca
+          configMap:
+            name: customer-db-ca
+            items:
+              - key: dbsystem.pub
+                path: dbsystem.pub

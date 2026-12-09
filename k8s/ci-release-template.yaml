@@ -1,0 +1,300 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: customer-service-test-228
+  namespace: commerce
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: customer-service-test-228
+  template:
+    metadata:
+      labels:
+        app: customer-service-test-228
+    spec:
+      imagePullSecrets:
+        - name: customer-ocir
+      tolerations:
+        - key: oci.oraclecloud.com/application-resource-only
+          operator: Exists
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: oci.oraclecloud.com/fault-domain
+                    operator: In
+                    values:
+                      - FAULT-DOMAIN-2
+                      - FAULT-DOMAIN-3
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          matchLabelKeys:
+            - pod-template-hash
+          labelSelector:
+            matchLabels:
+              app: customer-service-test-228
+      containers:
+        - name: customer
+          image: af-casablanca-1.ocir.io/${OCIR_NAMESPACE}/ecommerce/customer-service:${BUILDRUN_HASH}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - configMapRef:
+                name: web-config
+            - secretRef:
+                name: customer-service-db
+          volumeMounts:
+            - name: db-ca
+              mountPath: /etc/oci-postgresql
+              readOnly: true
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+              oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+            limits:
+              memory: 768Mi
+              oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8082
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8082
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8082
+            failureThreshold: 30
+            periodSeconds: 5
+      volumes:
+        - name: db-ca
+          configMap:
+            name: customer-db-ca
+            items:
+              - key: dbsystem.pub
+                path: dbsystem.pub
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: customer-service-test-228
+  namespace: commerce
+spec:
+  type: ClusterIP
+  selector:
+    app: customer-service-test-228
+  ports:
+    - port: 8082
+      targetPort: 8082
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-service-test-228
+  namespace: commerce
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: inventory-service-test-228
+  template:
+    metadata:
+      labels:
+        app: inventory-service-test-228
+    spec:
+      imagePullSecrets:
+        - name: customer-ocir
+      tolerations:
+        - key: oci.oraclecloud.com/application-resource-only
+          operator: Exists
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: oci.oraclecloud.com/fault-domain
+                    operator: In
+                    values:
+                      - FAULT-DOMAIN-2
+                      - FAULT-DOMAIN-3
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          matchLabelKeys:
+            - pod-template-hash
+          labelSelector:
+            matchLabels:
+              app: inventory-service-test-228
+      containers:
+        - name: inventory
+          image: af-casablanca-1.ocir.io/${OCIR_NAMESPACE}/ecommerce/inventory-service:${BUILDRUN_HASH}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8083
+          envFrom:
+            - configMapRef:
+                name: web-config
+            - secretRef:
+                name: inventory-service-db
+          volumeMounts:
+            - name: db-ca
+              mountPath: /etc/oci-postgresql
+              readOnly: true
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+              oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+            limits:
+              memory: 768Mi
+              oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8083
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8083
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8083
+            failureThreshold: 30
+            periodSeconds: 5
+      volumes:
+        - name: db-ca
+          configMap:
+            name: customer-db-ca
+            items:
+              - key: dbsystem.pub
+                path: dbsystem.pub
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-service-test-228
+  namespace: commerce
+spec:
+  type: ClusterIP
+  selector:
+    app: inventory-service-test-228
+  ports:
+    - port: 8083
+      targetPort: 8083
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billing-service-test-228
+  namespace: commerce
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: billing-service-test-228
+  template:
+    metadata:
+      labels:
+        app: billing-service-test-228
+    spec:
+      imagePullSecrets:
+        - name: customer-ocir
+      tolerations:
+        - key: oci.oraclecloud.com/application-resource-only
+          operator: Exists
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: oci.oraclecloud.com/fault-domain
+                    operator: In
+                    values:
+                      - FAULT-DOMAIN-2
+                      - FAULT-DOMAIN-3
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          matchLabelKeys:
+            - pod-template-hash
+          labelSelector:
+            matchLabels:
+              app: billing-service-test-228
+      containers:
+        - name: billing
+          image: af-casablanca-1.ocir.io/${OCIR_NAMESPACE}/ecommerce/billing-service:${BUILDRUN_HASH}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8084
+          env:
+            - name: CUSTOMER_URL
+              value: http://customer-service-test-228:8082
+            - name: INVENTORY_URL
+              value: http://inventory-service-test-228:8083
+          envFrom:
+            - configMapRef:
+                name: web-config
+            - secretRef:
+                name: billing-service-db
+          volumeMounts:
+            - name: db-ca
+              mountPath: /etc/oci-postgresql
+              readOnly: true
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+              oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+            limits:
+              memory: 768Mi
+              oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8084
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8084
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8084
+            failureThreshold: 30
+            periodSeconds: 5
+      volumes:
+        - name: db-ca
+          configMap:
+            name: customer-db-ca
+            items:
+              - key: dbsystem.pub
+                path: dbsystem.pub
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: billing-service-test-228
+  namespace: commerce
+spec:
+  type: ClusterIP
+  selector:
+    app: billing-service-test-228
+  ports:
+    - port: 8084
+      targetPort: 8084

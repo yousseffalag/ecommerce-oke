@@ -1,0 +1,10 @@
+# Copy to local-oci-config.ps1 (ignored) or set these environment variables.
+# Do not put the private key, Vault values, or registry token in this file.
+$region = if ($env:OCI_REGION) { $env:OCI_REGION } else { 'af-casablanca-1' }
+$compartmentId = $env:OCI_COMPARTMENT_ID
+$vaultId = $env:OCI_VAULT_ID
+$keyId = $env:OCI_VAULT_KEY_ID
+$appUsername = $env:CUSTOMER_DB_USERNAME
+$registry = if ($env:OCI_REGISTRY) { $env:OCI_REGISTRY } else { 'af-casablanca-1.ocir.io' }
+$ocirNamespace = $env:OCIR_NAMESPACE
+$username = $env:OCIR_USERNAME

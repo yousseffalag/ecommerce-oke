@@ -1,0 +1,61 @@
+version: 0.1
+component: build
+timeoutInSeconds: 2400
+shell: bash
+failImmediatelyOnError: true
+env:
+  exportedVariables:
+    - BUILDRUN_HASH
+steps:
+  - type: Command
+    name: backend-tests
+    command: |
+      set -euo pipefail
+      chmod +x ./mvnw
+      ./mvnw -B verify
+  - type: Command
+    name: frontend-build
+    command: |
+      set -euo pipefail
+      cd frontend
+      npm ci
+      npm run build
+  - type: Command
+    name: publish-private-frontend-assets
+    command: |
+      set -euo pipefail
+      if [[ -n "${FRONTEND_BUCKET_NAME:-}" ]]; then
+        oci os object bulk-upload \
+          --auth resource_principal \
+          --region af-casablanca-1 \
+          --bucket-name "$FRONTEND_BUCKET_NAME" \
+          --src-dir "$OCI_PRIMARY_SOURCE_DIR/frontend/dist" \
+          --overwrite
+      else
+        echo "Frontend bucket not enabled; keeping build output as a pipeline artifact."
+      fi
+  - type: Command
+    name: build-service-images
+    command: |
+      set -euo pipefail
+      commit_hash="${OCI_PRIMARY_SOURCE_COMMIT_HASH:-${OCI_TRIGGER_COMMIT_HASH:-}}"
+      : "${commit_hash:?OCI DevOps did not provide the source commit hash}"
+      export BUILDRUN_HASH="$commit_hash"
+      test -n "$BUILDRUN_HASH"
+      podman build -t customer-service:ci -f customer-service/Dockerfile customer-service
+      podman build -t inventory-service:ci -f inventory-service/Dockerfile inventory-service
+      podman build -t billing-service:ci -f billing-service/Dockerfile billing-service
+      export BUILDRUN_HASH
+outputArtifacts:
+  - name: customer-image
+    type: DOCKER_IMAGE
+    location: customer-service:ci
+  - name: inventory-image
+    type: DOCKER_IMAGE
+    location: inventory-service:ci
+  - name: billing-image
+    type: DOCKER_IMAGE
+    location: billing-service:ci
+  - name: frontend-static
+    type: BINARY
+    location: frontend/dist

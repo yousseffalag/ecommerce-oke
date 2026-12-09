@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars and replace every placeholder locally.
+compartment_ocid = "ocid1.compartment.oc1..REPLACE_WITH_COMPARTMENT_OCID"
+postgres_admin_secret_ocid = "ocid1.vaultsecret.oc1.REPLACE_WITH_SECRET_OCID"
+postgres_admin_secret_version = "1"
+
+# Bastion values are local workstation/environment settings.
+bastion_client_cidr = "203.0.113.10/32"
+bastion_public_key_path = "~/.ssh/oci_bastion.pub"
+oke_api_private_ip = "__OKE_API_PRIVATE_IP__"
+
+# OCI registry namespace, not an authentication token.
+ocir_namespace = "replace-with-your-ocir-namespace"

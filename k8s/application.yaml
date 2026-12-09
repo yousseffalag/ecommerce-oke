@@ -1,0 +1,367 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: customer-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels: &id001
+      app: customer-service
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      imagePullSecrets:
+      - name: customer-ocir
+      tolerations:
+      - key: oci.oraclecloud.com/application-resource-only
+        operator: Exists
+        effect: NoSchedule
+      containers:
+      - name: customer
+        image: REGISTRY/customer-service:RELEASE
+        ports:
+        - containerPort: 8082
+        envFrom:
+        - configMapRef:
+            name: web-config
+        - configMapRef:
+            name: oidc-config
+        - secretRef:
+            name: customer-service-db
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+            oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+          limits:
+            memory: 768Mi
+            oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: 8082
+        livenessProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 8082
+        startupProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 8082
+          failureThreshold: 30
+          periodSeconds: 5
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        matchLabelKeys:
+        - pod-template-hash
+        labelSelector:
+          matchLabels: *id001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: customer-service
+spec:
+  selector:
+    app: customer-service
+  ports:
+  - port: 8082
+    targetPort: 8082
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: customer-service
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: customer-service
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 65
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: customer-service
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: customer-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels: &id001
+      app: inventory-service
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      imagePullSecrets:
+      - name: customer-ocir
+      tolerations:
+      - key: oci.oraclecloud.com/application-resource-only
+        operator: Exists
+        effect: NoSchedule
+      containers:
+      - name: inventory
+        image: REGISTRY/inventory-service:RELEASE
+        ports:
+        - containerPort: 8083
+        envFrom:
+        - configMapRef:
+            name: web-config
+        - configMapRef:
+            name: oidc-config
+        - secretRef:
+            name: inventory-service-db
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+            oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+          limits:
+            memory: 768Mi
+            oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: 8083
+        livenessProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 8083
+        startupProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 8083
+          failureThreshold: 30
+          periodSeconds: 5
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels: *id001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-service
+spec:
+  selector:
+    app: inventory-service
+  ports:
+  - port: 8083
+    targetPort: 8083
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: inventory-service
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: inventory-service
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 65
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: inventory-service
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: inventory-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billing-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels: &id001
+      app: billing-service
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      imagePullSecrets:
+      - name: customer-ocir
+      tolerations:
+      - key: oci.oraclecloud.com/application-resource-only
+        operator: Exists
+        effect: NoSchedule
+      containers:
+      - name: billing
+        image: REGISTRY/billing-service:RELEASE
+        ports:
+        - containerPort: 8084
+        envFrom:
+        - configMapRef:
+            name: web-config
+        - configMapRef:
+            name: oidc-config
+        - configMapRef:
+            name: billing-oauth-config
+        - secretRef:
+            name: billing-service-db
+        - secretRef:
+            name: billing-internal-oidc
+            optional: true
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+            oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+          limits:
+            memory: 768Mi
+            oke-application-resource.oci.oraclecloud.com/postgres_access: "1"
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: 8084
+        livenessProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 8084
+        startupProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 8084
+          failureThreshold: 30
+          periodSeconds: 5
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels: *id001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: billing-service
+spec:
+  selector:
+    app: billing-service
+  ports:
+  - port: 8084
+    targetPort: 8084
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: billing-service
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: billing-service
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 65
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: billing-service
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: billing-service
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+data:
+  SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oidc-config
+  namespace: commerce
+data:
+  OIDC_ISSUER_URI: ""
+  OIDC_JWKS_URI: ""
+  OIDC_API_AUDIENCE: ""
+  WEB_ORIGIN: ""
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: billing-oauth-config
+  namespace: commerce
+data:
+  BILLING_OIDC_ENABLED: "false"
+  BILLING_OIDC_TOKEN_URI: ""
+  BILLING_OIDC_CLIENT_ID: ""
+  BILLING_OIDC_SCOPES: "customers.read,products.read"
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: commerce
+spec:
+  ingressClassName: oci
+  rules:
+  - host: api.example.com
+    http:
+      paths:
+      - path: /api/customers
+        pathType: Prefix
+        backend:
+          service:
+            name: customer-service
+            port:
+              number: 8082
+      - path: /api/products
+        pathType: Prefix
+        backend:
+          service:
+            name: inventory-service
+            port:
+              number: 8083
+      - path: /bills
+        pathType: Prefix
+        backend:
+          service:
+            name: billing-service
+            port:
+              number: 8084

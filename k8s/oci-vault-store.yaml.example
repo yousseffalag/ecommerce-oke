@@ -1,0 +1,13 @@
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: oci-vault
+spec:
+  provider:
+    oracle:
+      vault: __VAULT_OCID__
+      region: af-casablanca-1
+      principalType: Workload
+      serviceAccountRef:
+        name: external-secrets
+        namespace: external-secrets
