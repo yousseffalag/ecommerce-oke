@@ -20,6 +20,9 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 @Configuration(proxyBeanMethods = false)
 public class BillingInternalOAuthConfiguration {
@@ -63,7 +66,13 @@ public class BillingInternalOAuthConfiguration {
             @Value("${billing.internal.oauth2.enabled:false}") boolean enabled) {
         return template -> {
             if (!enabled) {
-                throw new IllegalStateException("Billing OAuth2 client credentials are not configured");
+                Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+                if (authentication instanceof JwtAuthenticationToken jwtAuthentication
+                        && jwtAuthentication.isAuthenticated()) {
+                    template.header("Authorization", "Bearer " + jwtAuthentication.getToken().getTokenValue());
+                    return;
+                }
+                throw new IllegalStateException("No authenticated caller token is available for the internal request");
             }
 
             OAuth2AuthorizedClientManager manager = managerProvider.getIfAvailable();

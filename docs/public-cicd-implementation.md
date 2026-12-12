@@ -1,100 +1,212 @@
-# Préparation accès public et CI/CD OCI
+# Public access and CI/CD preparation
 
-État: préparation locale; aucun `apply`, add-on, bucket, DNS, WAF, pipeline, LB public ou route publique n'a été créé dans cette étape.
+Status: partially implemented. The Terraform state is remote in a private,
+versioned OCI Object Storage bucket. The private React bucket exists and the
+current frontend build was uploaded to it. OKE already has the Native Ingress
+Controller and cert-manager add-ons, the project ingress IAM policy, a WAF
+policy, and a reserved public IPv4. The public Ingress and listener have not
+been applied, so no API is currently exposed. The OIDC public PKCE application
+is active and anonymous JWKS reads are enabled. The three deployments still
+run the previously published images; the local JWT-protected code has not yet
+been delivered to OKE. The six desired replicas and three workers remain in
+place.
 
-## Architecture cible
+## Application delivery
 
-* OCI Native Ingress Controller sur le cluster Enhanced et CNI OCI VCN-native. Dans ce mode, le LB cible directement les IP des pods. Le modèle `k8s/public-ingress-template.yaml` conserve les routes `/api/customers`, `/api/products` et `/bills` et utilise les ports backend actuels 8082, 8083 et 8084.
-* HTTPS du client au LB avec un certificat Certificates Service. Les services Spring Boot écoutent actuellement en HTTP; le modèle désactive le TLS backend à l'intérieur du VCN. Pour un chiffrement de bout en bout, il faudra d'abord configurer TLS dans les trois backends et leurs sondes.
-* WAF associé via l'annotation Native Ingress. Son mode, ses règles OWASP et le WAF OCID sont à fixer avant de publier le DNS.
-* Bucket Object Storage privé pour `frontend/dist`. Un CDN ne doit pas rendre le bucket public; il faut choisir un fournisseur et vérifier son mécanisme d'origine privée authentifiée. Aucune URL PAR persistante ne sera placée dans React.
-* OCI DNS A record pour `api.<domaine>` après acquisition de l'adresse LB; délégation de la zone au registrar requise. Le frontend aura un hostname distinct et les URI de redirection OIDC/CORS correspondantes.
+The public React application continues to use the existing Customer,
+Inventory and Billing features. No business endpoints or service behavior
+were changed.
 
-## Pré-requis et droits à approuver avant activation
+The prepared trusted-branch flow is:
 
-`infra/public-cicd-prep.tf` garde tous ses indicateurs à `false`. L'activation Native Ingress nécessite la politique workload identity officielle, restreinte à ce cluster Enhanced, au namespace `native-ingress-controller-system` et au ServiceAccount `oci-native-ingress-controller`. Actions OCI demandées par l'add-on: `manage load-balancers`, `use virtual-network-family`, gestion/lecture des ressources Certificates, `read public-ips`, `manage floating-ips`, `manage waf-family` et `read cluster-family`, uniquement dans `ecommerce-dev`. La syntaxe complète et les étapes sont documentées par Oracle dans les prérequis Native Ingress.
+1. An OCI DevOps GitHub trigger starts only on `PUSH` to `main`. There is no
+   pull-request trigger. External pull requests therefore do not receive OCI
+   credentials or run privileged build/deploy stages.
+2. The OCI DevOps managed build runs Maven `verify` for the three services,
+   `npm ci`, any configured frontend tests, and the React production build.
+   There is currently no frontend test script in `frontend/package.json`; the
+   pipeline reports that and still builds React.
+3. The build creates three local OCI DevOps Docker image artifacts. The
+   Deliver Artifacts stage publishes them to the existing OCIR repositories
+   with the full source commit hash as the tag. No OCIR auth token is placed
+   in the build spec.
+4. The optional private Object Storage upload runs only when the bucket name
+   is configured. It requires the HTTPS API URL and OIDC authority/client ID
+   at build time, so an unconfigured login page cannot be published by
+   accident. `index.html` is uploaded with `no-cache`; other assets receive a
+   short cache lifetime.
+5. A deployment pipeline server-side-applies the three ConfigMaps and three Deployment
+   objects from `k8s/ci-release-template.yaml` into `commerce`. It retains
+   each service's existing ConfigMaps, Vault-synced Secrets, image pull
+   secret, `postgres_access` request, pool toleration, readiness checks and
+   topology constraints. The HPA remains the owner of replica count, so a
+   release does not reset a live scale-out to two replicas.
 
-Pour l'étape CI/CD OCI DevOps, créer un groupe dynamique dédié aux ressources DevOps et demander un policy review distinct avant activation:
+The OCI OKE deployment stage has automated rollback enabled for a failed
+stage. That stage applies Kubernetes manifests; it is not yet a business smoke
+test. A separate post-deployment test for all three readiness endpoints and
+the private Customer/Inventory/Billing flows must be added and verified before
+calling rollback-on-health-failure complete. This avoids claiming that an
+HTTP-level check already runs.
 
-```text
-Allow dynamic-group <ecommerce-devops-builders> to read secret-family in compartment ecommerce-dev
-Allow dynamic-group <ecommerce-devops-builders> to manage repos in compartment ecommerce-dev
-Allow dynamic-group <ecommerce-devops-deployers> to read all-artifacts in compartment ecommerce-dev
-Allow dynamic-group <ecommerce-devops-deployers> to manage cluster in compartment ecommerce-dev
-```
+OCI build pipelines run on an Oracle-managed OL8 runner and the OCI CLI,
+Terraform and OCI SDKs use the build pipeline resource principal. Oracle's
+standard runner currently supplies JDK 17; the build spec installs GraalVM
+21 before Maven because the services target Java 21. The current build spec
+uses `terraform init -backend=false`, `validate`, and `fmt -check`; it
+deliberately does not run `plan` against an empty runner state.
 
-Ces verbes OCI sont ceux documentés par Oracle pour build et déploiement. Avant la création, réduire `manage repos` aux trois dépôts nommés si les conditions IAM `target.repo.name` sont acceptées par l'analyse de politique de la tenancy. Le principal de build ne doit pas réutiliser `customer-oke-puller` (lecture seule). Le PAT GitHub doit être saisi dans Vault, puis seul son OCID passe à Terraform. Le workflow de déploiement vers OKE privé nécessite aussi un environnement DevOps et un chemin réseau privé; le plan des NSG/subnet et le rôle de deployment pipeline devront être revus séparément.
+## OCI DevOps and Terraform state
 
-## Pipeline préparée
+The OCI DevOps project, external GitHub connection, and pipelines are not yet
+created. The GitHub PAT must exist as a secret in OCI Vault, and the IAM
+proposal in
+[`infra/ci-cd-iam-policy-proposal.md`](../infra/ci-cd-iam-policy-proposal.md)
+must be finalized against the actual pipeline OCIDs before creation.
 
-`build_spec.yaml` exécute `./mvnw -B verify`, `npm ci`, `npm run build` et fabrique les trois images avec Podman sur un runner OCI DevOps OL8. Le Terraform prépare le projet, la connexion GitHub Vault-backed, le managed build stage et un déclencheur `PUSH` limité à la branche configurée. Les artefacts OCIR et le sync Object Storage demandent encore leurs ressources/permissions de livraison; ne pas ajouter d'auth token dans le build spec. Les images doivent ensuite être taguées par commit/build ID et déployées par OCI DevOps vers l'environnement OKE privé. Le build d'image doit utiliser le mode de livraison OCI DevOps approuvé vers OCIR, puis mettre à jour les Deployments par digest.
+The existing Terraform state was migrated to the private, versioned OCI
+Object Storage backend and refreshed successfully. A current full plan reports
+no differences when the supplied PostgreSQL secret OCID and version are
+included. The build spec still runs `terraform init -backend=false`, `validate`,
+and `fmt -check`; it deliberately does not plan against an empty state. The
+future infrastructure flow must use the same remote state with a published
+plan and a separate manual approval before `apply`. Terraform apply is not
+triggered by an application push.
 
-La racine actuelle ne contient ni dépôt Git initialisé, ni URL GitHub, ni domaine, ni certificat, ni OCID du PAT GitHub. Ces champs restent vides par défaut; aucun webhook ne peut être activé avant de les renseigner.
+## Public API and HTTPS
 
-## OIDC et sécurité
+[`k8s/public-ingress-template.yaml`](../k8s/public-ingress-template.yaml)
+prepares OCI Native Ingress for the existing API paths:
 
-Conserver OAuth Authorization Code + PKCE pour React, aucune clé client dans le navigateur, validation de l'émetteur/JWKS/audience côté Spring et scopes de lecture/écriture. Billing garde son identité client-credentials distincte pour Customer/Inventory. Avant publication, fournir l'issuer OIDC, l'audience API, le client public React et les redirections HTTPS. Aucun secret OIDC ne doit être une valeur de ConfigMap.
+| Public path | Kubernetes Service | Backend port |
+| --- | --- | ---: |
+| `/api/customers` | `customer-service-test-228` | 8082 |
+| `/api/products` | `inventory-service-test-228` | 8083 |
+| `/bills` | `billing-service-test-228` | 8084 |
 
-## Estimation incrémentale de validation
+Native Ingress can route directly to VCN-native pod IPs. The intended public
+listener is HTTPS on 443, with the dedicated LB NSG and WAF policy attached to
+the IngressClass. The Spring services currently serve HTTP. The template
+explicitly terminates TLS at the OCI load balancer and sends HTTP to pod
+backends over the private VCN; end-to-end TLS would require configuring TLS
+in all three Spring services first.
 
-Hypothèses: région Maroc, 730 h/mois, un bucket de 5 GB, 20 builds/mois de 20 minutes, première instance LB et WAF du tenancy disponibles. Les tarifs Oracle publics sont des références globales; le calcul final Casablanca doit être confirmé dans OCI Cost Estimator.
+Without a custom domain, the candidate API URL is the reserved public IPv4 and
+the TLS certificate must contain that IP as an IP Subject Alternative Name.
+The prepared cert-manager issuer requests a short-lived IP certificate and the
+Ingress TLS Secret is imported by Native Ingress into OCI Certificates. This
+renewal path still needs a live end-to-end test. The manifest is a template
+only; no public route or listener is active. Do not apply it until the new
+JWT-enabled service images are deployed and their API denial/authorization
+checks pass privately.
 
-| Ressource | Estimation incrémentale de validation |
-|---|---:|
-| OKE cluster Enhanced et 3 workers existants | 0 USD additionnel dans cette étape; coût courant non inclus |
-| Deux pods/service et HPA min 2 | 0 USD tant qu'ils tiennent sur les 2 workers existants; HPA max 6 n'ajoute pas de capacité par lui-même |
-| Native Ingress controller | Pas de VM dédiée; le LB est géré par l'add-on |
-| Public Flexible Load Balancer | 0 USD dans l'hypothèse du premier LB et ≤10 Mbps gratuits; au-delà, débit/IPv4 selon compteur régional |
-| OCI WAF | 0 USD dans l'hypothèse du premier WAF et ≤10 millions de requêtes/mois; au-delà du quota, facturation à vérifier |
-| Bucket React privé 5 GB | Environ 0,13 USD/mois avec le tarif de référence 0,0255 USD/GB-mois, hors requêtes/egress |
-| OCI DevOps builds | Environ 0,31 USD/mois pour 6 h de runner (20 × 18 min); dépend du temps effectif. Projet, pipeline et déploiement n'ont pas de frais de service annoncés séparément |
-| DNS + certificat | Zone/queries selon le tarif régional; certificats importés ou gérés selon le CA et le cycle choisi |
-| CDN + origine privée | Non chiffrable avant le fournisseur, la distribution, le trafic et le mécanisme d'origine. Un proxy/API Gateway/Function peut ajouter des coûts. |
+The WAF policy returns HTTP 403 for matches on protection capability 942480. Verify association with the load balancer before release.
 
-Référence de prix de base calculable pour les coûts déjà courants: E5 1 OCPU/8 GB vaut environ 0,046 USD/h sur la liste globale (0,030 OCPU + 8 × 0,002 mémoire), soit 33,58 USD/mois par worker; trois workers environ 100,74 USD/mois. L'Enhanced cluster est affiché à 0,13106 USD/h dans la page régionale Oracle, soit environ 95,67 USD/mois. Ces coûts existent déjà et ne sont pas déclenchés par le présent fichier.
+## React Object Storage and CDN without a custom domain
 
-## Entrées nécessaires pour terminer les plans
+The React bucket is `NoPublicAccess`, and the current build artifacts were
+uploaded privately. There is no public bucket URL or pre-authenticated request
+in the React bundle. OCI Object Storage does not itself serve this private
+bucket as a CDN. The prepared application build also copies the React assets
+into the Customer image so the same HTTPS Ingress can serve the UI at `/` and
+the protected APIs on their existing paths.
 
-1. URL HTTPS du dépôt GitHub et branche de livraison.
-2. OCID de secret Vault contenant un PAT GitHub à portée minimale `contents:read`/webhook requise.
-3. Domaine enregistré, hostname API et frontend, et méthode de validation DNS du certificat.
-4. Choix du mode WAF (détection puis blocage) et seuils.
-5. CDN retenu et confirmation du mécanisme d'accès à l'origine privée.
-6. Valeurs OIDC: issuer, audience, client React, redirect URIs et scopes; secret client credentials Billing dans Vault.
-7. Confirmation/approbation des politiques IAM Native Ingress et OCI DevOps, puis revue du plan avant chaque activation.
+A no-custom-domain option to evaluate is a Cloudflare Worker on its generated
+`workers.dev` hostname, proxying cached static requests to an OCI API Gateway
+and a small OCI Function that reads the private Object Storage bucket with a
+resource principal. This keeps the bucket private and avoids an OCI signing
+key in the CDN. It adds an external provider, an API Gateway/Function origin,
+an account-specific worker hostname, provider credentials in Vault and a
+cache-purge step. No Cloudflare resources or provider credentials are present
+in the repo. This provider and its charges are outside the OCI-only budget
+approval. No CDN has been created. For the first public validation, the React
+bundle can be served by the Customer image over the same HTTPS load balancer;
+the private bucket remains the artifact copy. A CDN requires a separately
+approved compatible provider or domain-supported OCI design.
 
-## Vérification de préparation — 2026-12-09
+## IAM and trust boundaries
 
-Terraform est formaté et `terraform validate` réussit. Les changements restent inactifs par défaut (`enable_public_ingress_addon`, `enable_frontend_bucket`, `enable_devops_project` sont `false`). Aucun plan d’exposition publique ni `apply` n’a été exécuté.
+The IAM proposal separates the build and deployment pipeline identities. It
+limits the build to the one GitHub PAT secret, three existing OCIR repos and,
+when enabled, the single private frontend bucket. The deploy identity is
+limited to the DevOps project and existing OKE cluster. It does not grant the
+pipeline permission to create or delete worker pools. It is not yet applied.
 
-La pipeline préparée comprend maintenant :
+The current pod image pull secret `commerce/customer-ocir` remains separate
+from the build identity and keeps repository read access only. Build
+credentials, GitHub PAT, CDN API tokens and Terraform variables must never be
+committed or printed in pipeline logs.
 
-- Un build GitHub déclenché par `PUSH`, tests Maven, build React, et fabrication d’images Customer/Inventory/Billing avec un tag de build unique.
-- Une étape OCI DevOps de livraison des trois images aux artefacts OCIR versionnés; aucun jeton OCIR n’est stocké dans le dépôt.
-- Une étape Object Storage optionnelle via identité de ressource OCI CLI, uniquement si `FRONTEND_BUCKET_NAME` est configuré; le bucket Terraform reste privé.
-- Un artefact Kubernetes issu des manifests actuels, gardant `postgres_access`, TLS et les contraintes de placement, puis une étape de déploiement dans `commerce` via endpoint privé. L’approbation manuelle précède le déploiement.
-- Un NSG runner DevOps dédié qui limite son accès à l’API OKE privée à TCP 6443. Ces règles ne sont créées que lorsque `enable_devops_project=true`.
+## Cost estimate for validation
 
-Il reste nécessaire de fournir l’URL et la branche GitHub, l’OCID Vault du PAT, et d’approuver les policies IAM dynamiques limitées aux ressources. Le BuildSpec n’a pas encore été exécuté par OCI DevOps; la substitution du tag, la publication des artefacts, l’upload Object Storage et le déploiement OKE devront être vérifiés au premier build avant d’autoriser des livraisons automatiques.
+Reference estimate in USD, before tenancy credits, negotiated rates, traffic,
+or Casablanca-specific confirmation. Existing three OKE workers and the
+Enhanced cluster are excluded because they are already running.
 
-Native Ingress, WAF, DNS et bucket restent préparés mais désactivés. Le certificat HTTPS et le domaine n’ont pas été fournis. Le CDN reste à sélectionner, avec son mode d’accès authentifié à l’origine privée; aucune ressource CDN n’est déclarée tant que ce choix n’est pas établi.
+| New resource/use | Indicative monthly amount | Assumptions |
+| --- | ---: | --- |
+| OCI DevOps project, trigger and deployment pipeline | `$0` service charge | Oracle lists DevOps pipeline use and deployment to OCI compute as no-additional-charge. |
+| Managed CI build runner | about `$0.46` for 20 builds of 30 minutes; `$2.30` at 50 hours per month | The pipeline uses 1 OCPU/8 GB. Conservative E5 reference: `$0.030/OCPU-hour + $0.002/GB-hour`; only runner CPU and memory time are charged. |
+| Existing private frontend and state buckets | `$0` while aggregate usage stays within the first 10 GB and 50,000 requests/month | Oracle Africa price list: over 10 GB is `$0.0255/GB-month`; over 50,000 requests is `$0.0034` per additional 10,000. |
+| First Flexible Load Balancer at 10 Mbps | `$0` under the first-instance and first-10-Mbps allowance | The Ingress is capped at 10 Mbps. This assumes the tenancy qualifies for Oracle's non-government allowance. |
+| First WAF and up to 10 million requests/month | `$0` under the first-instance and first-10-million-requests allowance | Above the allowance, Oracle lists `$0.60` per additional million requests and `$5/month` per additional active WAF instance. |
+| OCI Certificates | `$0` | Oracle Africa price list lists the Certificates service as free. |
+| Public IPv4 | Already reserved in the current Terraform state | No second public IP is planned. Outbound transfer from Africa is free for the first 10 TB/month. |
+| CDN proxy/origin and cache purges | Not estimated | Provider and traffic are unselected; the candidate Worker plus API Gateway/Function path needs a region/usage quote. |
+| Short-lived IP certificate rotation | No CA fee assumed | Rotation automation and OCI certificate operations must be tested; no certificate automation resource is currently declared. |
 
-### Mise à jour de l’estimation
+Cost references are Oracle's [global price list](https://www.oracle.com/cloud/price-list/),
+[Africa price list](https://www.oracle.com/africa-fr/cloud/price-list/),
+[WAF/LB allowance](https://www.oracle.com/security/cloud-security/web-application-firewall/),
+and [reserved public IP announcement](https://blogs.oracle.com/cloud-infrastructure/release-announcement-reserved-public-ips-are-now-available-on-oracle-cloud-infrastructure).
+At 10 Mbps and one WAF, expected incremental spend is about `$0.46/month` at
+10 runner-hours, or `$2.30/month` at a conservative 50 runner-hours, plus any
+storage beyond the existing first 10 GB allowance. This excludes the existing
+OKE cluster, workers, PostgreSQL, and network. Recheck the tenancy eligibility
+in Oracle's Cost Estimator before creating the public LB; the monthly cap is
+`$15`.
 
-Le runner DevOps standard est estimé à 2 OCPU et 8 Go. Avec le tarif de référence E5 global de 0,076 USD/h pour cette taille, 20 builds de 18 à 20 minutes représentent environ 0,46 à 0,51 USD/mois. Le calcul antérieur à 0,31 USD utilisait par erreur le tarif d’un worker 1 OCPU/8 Go.
+## Required inputs and readiness gates
 
-À `maxReplicas=6` pour chacun des trois Deployments, les seules requests CPU des 18 pods atteignent 3,6 OCPU. Les deux workers applicatifs actuels fournissent 2 OCPU bruts au total; le HPA ne peut donc pas atteindre ce maximum avec la capacité actuelle. Deux workers E5 1 OCPU/8 Go supplémentaires constitueraient un plancher brut théorique d’environ 67,16 USD/mois; les ressources réservées et DaemonSets peuvent exiger plus. Aucun worker n’est ajouté dans ce changement.
+1. Create a GitHub classic PAT with the public_repo scope (also grants public write access),
+   save it directly as an OCI Vault secret, and provide only the secret OCID
+   and active version. OCI's GitHub connection uses the PAT to read the public
+   repository; the GitHub push webhook is configured separately.
+2. Finalize the IAM statements in
+   [`infra/ci-cd-iam-policy-proposal.md`](../infra/ci-cd-iam-policy-proposal.md).
+3. Configure the signed GitHub webhook for push events only.
+4. The OIDC authority, public client, audience, and API scopes are now
+   configured. The reserved-IP redirect must be validated after the HTTPS
+   listener is live.
+5. Review exact OCI Cost Estimator output and the plan before provisioning
+   the load balancer or enabling DevOps runner usage. Do not run `terraform
+   apply` as part of a push-triggered application release.
 
-Le montant ci-dessus ne comprend pas le cluster Enhanced ni les trois workers déjà en service, estimés en référence à environ 196,41 USD/mois (95,67 USD cluster + 100,74 USD nœuds), ni PostgreSQL, volumes, sauvegardes ou trafic. Les premières offres Load Balancer et WAF peuvent être sans frais jusqu’aux seuils publiés, sous réserve d’éligibilité de la tenancy; le bucket privé de 5 Go reste autour de 0,13 USD/mois hors requêtes et egress. Le coût CDN, DNS et certificat dépend du fournisseur, du domaine et du volume de trafic.
+## Verification notes
 
-## Publication HTTPS sans domaine personnalisé
+The application release template omits `.spec.replicas` so existing HPA scale
+and the six currently active replicas are not reset by a routine build. The
+HPA minimum is already two per service. The template includes three ConfigMaps and three Deployments. It does not own Kubernetes Secrets, Services, HPAs,
+PDBs or ingress.
 
-Depuis janvier 2026, Let's Encrypt émet des certificats publics pour IPv4/IPv6, mais leur validité est limitée à six jours. Le parcours possible est donc: réserver une IPv4 stable pour le Load Balancer, émettre et renouveler automatiquement le certificat IP, importer chaque certificat renouvelé dans OCI Certificates, puis laisser Native Ingress associer son OCID au listener HTTPS. OCI Native Ingress accepte les certificats importés; OCI ne les renouvelle pas automatiquement. Le mécanisme ACME et la mise à jour du certificat importé doivent donc être automatisés et testés avant d'ouvrir le port 443. Aucune clé privée ni clé ACME ne doit être commitée; les valeurs restent dans Vault et l'émission/rotation doit être confiée à une identité OCI limitée. Le CDN et la validation navigateur du frontend sur IP restent à vérifier séparément.
+No custom-domain DNS record is prepared because no domain was purchased. The
+remaining dependencies are the GitHub PAT in Vault, finalized CI IAM access,
+and successful private JWT authorization checks
+against newly built images. The certificate issuance/rotation and public
+Ingress still need validation. No broad credentials or public bucket access
+are used.
 
-## Limites avant une activation CI/CD
+## Official references
 
-Le buildspec livre des images à des artefacts OCI DevOps avec des tags basés sur le commit source; le namespace OCIR est fourni par la configuration locale, pas inscrit dans le code public. Le déclencheur est limité aux événements `PUSH` sur `main`; aucun événement Pull Request ne déclenche les étapes privilégiées. Le déploiement OKE garde une approbation manuelle.
-
-La pipeline Terraform n'est pas activable tant que l'état local existant n'est pas migré vers un backend distant privé. Un runner éphémère sans cet état ferait un plan trompeur. Il faut préparer un stockage d'état privé, approuver son coût et ses règles IAM, migrer l'état sans le réinitialiser, puis tester `fmt`, `validate` et `plan`; l'étape `apply` restera derrière approbation. Le contrôle post-déploiement et le rollback applicatif automatiques restent à ajouter et à valider dans OCI DevOps. L'invalidation CDN attend encore le choix du fournisseur et de son API d'origine privée.
-
-Sans domaine enregistré, il n'y a pas de nom DNS contrôlé pour le frontend/API. Un certificat IP public de courte durée peut protéger HTTPS, mais son renouvellement toutes les six journées augmente le risque d'interruption; la configuration reste au stade de préparation.
+- [OCI DevOps build specification](https://docs.oracle.com/en-us/iaas/Content/devops/using/build_specs.htm)
+- [OCI DevOps build runner runtimes](https://docs.oracle.com/en-us/iaas/Content/devops/using/runtime_details.htm)
+- [Install GraalVM/JDK 21 in OCI DevOps](https://docs.oracle.com/en-us/iaas/Content/devops/using/graalvm.htm)
+- [OCI DevOps Deliver Artifacts stage](https://docs.oracle.com/en-us/iaas/Content/devops/using/deliverartifact-stage.htm)
+- [OCI DevOps OKE deployment and rollback](https://docs.oracle.com/en-us/iaas/Content/devops/using/deploy_oke.htm)
+- [OCI Resource Manager and Terraform jobs](https://docs.oracle.com/en-us/iaas/Content/ResourceManager/Concepts/resource-manager-and-terraform.htm)
+- [OCI DevOps manual approval stage](https://docs.oracle.com/en-us/iaas/Content/devops/using/approval_stage.htm)
+- [OCI DevOps IAM policy examples](https://docs.oracle.com/en-us/iaas/Content/devops/using/devops_iampolicies.htm)
+- [OCI Native Ingress resources](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengsettingupnativeingresscontroller-createresources.htm)
+- [OCI Native Ingress HTTPS, WAF and annotations](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengsettingupnativeingresscontroller-configuring.htm)
+- [Let's Encrypt IP-address certificates](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability)
+- [OCI DevOps GitHub connection and Vault PAT](https://docs.oracle.com/en-us/iaas/Content/devops/using/create_connection.htm)

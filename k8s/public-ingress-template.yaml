@@ -1,6 +1,6 @@
-# Modèle non appliqué. Remplacer les __PLACEHOLDERS__ après choix du domaine,
-# du certificat et du WAF. Native Ingress ajoute directement les IP de pods
-# comme backends avec OCI VCN-native CNI.
+# Modèle non appliqué. Il utilise l'IPv4 réservée de Terraform comme cible sans
+# DNS personnalisé. Le certificat doit contenir cette adresse en IP SAN. Le
+# renouvellement ACME court, WAF et coûts doivent être validés avant activation.
 apiVersion: ingress.oraclecloud.com/v1beta1
 kind: IngressClassParameters
 metadata:
@@ -11,8 +11,9 @@ spec:
   subnetId: __PUBLIC_LB_SUBNET_OCID__
   loadBalancerName: ecommerce-dev-public
   isPrivate: false
+  reservedPublicAddressId: __RESERVED_PUBLIC_IPV4_OCID__
   minBandwidthMbps: 10
-  maxBandwidthMbps: 100
+  maxBandwidthMbps: 10
 ---
 apiVersion: networking.k8s.io/v1
 kind: IngressClass
@@ -23,6 +24,7 @@ metadata:
     oci-native-ingress.oraclecloud.com/delete-protection-enabled: "true"
     # Associate the generated public LB with the project's dedicated NSG.
     oci-native-ingress.oraclecloud.com/network-security-group-ids: "__LOAD_BALANCER_NSG_OCID__"
+    oci-native-ingress.oraclecloud.com/waf-policy-ocid: "__WAF_POLICY_OCID__"
 spec:
   controller: oci.oraclecloud.com/native-ingress-controller
   parameters:
@@ -38,35 +40,44 @@ metadata:
   name: ecommerce-api
   namespace: commerce
   annotations:
-    oci-native-ingress.oraclecloud.com/certificate-ocid: __TLS_CERTIFICATE_OCID__
-    oci-native-ingress.oraclecloud.com/waf-policy-ocid: __WAF_POLICY_OCID__
+    oci-native-ingress.oraclecloud.com/https-listener-port: "443"
     # Spring Boot targets currently speak HTTP. TLS from LB to pod requires
     # Spring TLS first; this keeps TLS termination at OCI LB and VCN backend.
     oci-native-ingress.oraclecloud.com/backend-tls-enabled: "false"
 spec:
   ingressClassName: ecommerce-public
+  tls:
+    - hosts:
+        - __RESERVED_PUBLIC_IPV4__
+      secretName: ecommerce-public-tls
   rules:
-    - host: __API_HOSTNAME__
-      http:
+    - http:
         paths:
           - path: /api/customers
             pathType: Prefix
             backend:
               service:
-                name: customer-service
+                name: customer-service-test-228
                 port:
                   number: 8082
           - path: /api/products
             pathType: Prefix
             backend:
               service:
-                name: inventory-service
+                name: inventory-service-test-228
                 port:
                   number: 8083
           - path: /bills
             pathType: Prefix
             backend:
               service:
-                name: billing-service
+                name: billing-service-test-228
                 port:
                   number: 8084
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: customer-service-test-228
+                port:
+                  number: 8082

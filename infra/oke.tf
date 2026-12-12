@@ -1,3 +1,8 @@
+variable "oke_worker_image_id" {
+  description = "Regional OKE worker image OCID compatible with the selected Kubernetes version."
+  type        = string
+}
+
 data "oci_identity_availability_domains" "casablanca" {
   compartment_id = var.compartment_ocid
 }
@@ -29,7 +34,7 @@ data "oci_limits_resource_availability" "enhanced_clusters" {
 
 locals {
   oke_kubernetes_version = "v1.37.1"
-  oke_worker_image_id    = "ocid1.image.oc1.af-casablanca-1.aaaaaaaapfoxt2yyanmqzbm2nqyrt67ffomv7fyt7vy2rfy6une4fi4nddxq"
+  oke_worker_image_id    = var.oke_worker_image_id
   oke_fault_domains      = [for fd in data.oci_identity_fault_domains.casablanca.fault_domains : fd.name]
 }
 

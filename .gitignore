@@ -39,6 +39,8 @@ scripts/local-oci-config.ps1
 
 # Generated build output and package caches
 **/node_modules/
+**/.npm-cache/
+**/.maven-cache/
 **/target/
 **/dist/
 **/build/

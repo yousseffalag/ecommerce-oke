@@ -1,12 +1,27 @@
 version: 0.1
 component: build
-timeoutInSeconds: 2400
+timeoutInSeconds: 3600
+runAs: root
 shell: bash
 failImmediatelyOnError: true
 env:
+  variables:
+    JAVA_HOME: /usr/lib64/graalvm/graalvm-java21
   exportedVariables:
     - BUILDRUN_HASH
 steps:
+  - type: Command
+    name: install-java-21
+    command: |
+      set -euo pipefail
+      yum -y install graalvm-21-native-image
+  - type: Command
+    name: select-java-21
+    command: |
+      set -euo pipefail
+      export PATH="$JAVA_HOME/bin:$PATH"
+      java -version
+      javac -version
   - type: Command
     name: backend-tests
     command: |
@@ -14,26 +29,30 @@ steps:
       chmod +x ./mvnw
       ./mvnw -B verify
   - type: Command
-    name: frontend-build
+    name: terraform-format-and-validation
+    command: |
+      set -euo pipefail
+      terraform -chdir=infra fmt -check -recursive
+      terraform -chdir=infra init -backend=false -lockfile=readonly
+      terraform -chdir=infra validate
+      # Planning is deliberately deferred until the local state is migrated
+      # to an approved remote backend; an empty CI state would be misleading.
+  - type: Command
+    name: frontend-tests-and-build
     command: |
       set -euo pipefail
       cd frontend
       npm ci
-      npm run build
-  - type: Command
-    name: publish-private-frontend-assets
-    command: |
-      set -euo pipefail
-      if [[ -n "${FRONTEND_BUCKET_NAME:-}" ]]; then
-        oci os object bulk-upload \
-          --auth resource_principal \
-          --region af-casablanca-1 \
-          --bucket-name "$FRONTEND_BUCKET_NAME" \
-          --src-dir "$OCI_PRIMARY_SOURCE_DIR/frontend/dist" \
-          --overwrite
+      if node -e "const p=JSON.parse(require('fs').readFileSync('package.json')); process.exit(p.scripts && p.scripts.test ? 0 : 1)"; then
+        npm test -- --run
       else
-        echo "Frontend bucket not enabled; keeping build output as a pipeline artifact."
+        echo "No frontend test script is defined; running the production build only."
       fi
+      if [[ -n "${FRONTEND_BUCKET_NAME:-}" ]]; then
+        : "${VITE_OIDC_AUTHORITY:?Set the OIDC issuer before publishing frontend assets}"
+        : "${VITE_OIDC_CLIENT_ID:?Set the public SPA client ID before publishing frontend assets}"
+      fi
+      npm run build
   - type: Command
     name: build-service-images
     command: |
@@ -41,11 +60,37 @@ steps:
       commit_hash="${OCI_PRIMARY_SOURCE_COMMIT_HASH:-${OCI_TRIGGER_COMMIT_HASH:-}}"
       : "${commit_hash:?OCI DevOps did not provide the source commit hash}"
       export BUILDRUN_HASH="$commit_hash"
-      test -n "$BUILDRUN_HASH"
+      mkdir -p customer-service/src/main/resources/static
+      cp -a frontend/dist/. customer-service/src/main/resources/static/
       podman build -t customer-service:ci -f customer-service/Dockerfile customer-service
       podman build -t inventory-service:ci -f inventory-service/Dockerfile inventory-service
       podman build -t billing-service:ci -f billing-service/Dockerfile billing-service
       export BUILDRUN_HASH
+  - type: Command
+    name: publish-private-frontend-assets
+    command: |
+      set -euo pipefail
+      if [[ -n "${FRONTEND_BUCKET_NAME:-}" ]]; then
+        : "${VITE_OIDC_AUTHORITY:?Frontend OIDC issuer is required for publication}"
+        : "${VITE_OIDC_CLIENT_ID:?Frontend OIDC client ID is required for publication}"
+        oci os object bulk-upload \
+          --auth resource_principal \
+          --region af-casablanca-1 \
+          --bucket-name "$FRONTEND_BUCKET_NAME" \
+          --src-dir "$OCI_PRIMARY_SOURCE_DIR/frontend/dist" \
+          --overwrite \
+          --cache-control "public, max-age=300"
+        oci os object put \
+          --auth resource_principal \
+          --region af-casablanca-1 \
+          --bucket-name "$FRONTEND_BUCKET_NAME" \
+          --name index.html \
+          --file "$OCI_PRIMARY_SOURCE_DIR/frontend/dist/index.html" \
+          --cache-control "no-cache, no-store, must-revalidate" \
+          --force
+      else
+        echo "Frontend bucket is not configured; no objects were uploaded."
+      fi
 outputArtifacts:
   - name: customer-image
     type: DOCKER_IMAGE

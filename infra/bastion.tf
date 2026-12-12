@@ -6,16 +6,24 @@ variable "bastion_client_cidr" {
 variable "bastion_public_key_path" {
   description = "Path to the SSH public key used for Bastion sessions."
   type        = string
+  default     = ""
 }
 
 variable "oke_api_private_ip" {
   description = "Private OKE API endpoint IPv4 address targeted through Bastion."
   type        = string
+  default     = "10.0.3.9"
+}
+
+variable "enable_bastion_session" {
+  description = "Opt in to creating a short-lived Bastion session with Terraform."
+  type        = bool
+  default     = false
 }
 
 locals {
   bastion_client_cidr        = var.bastion_client_cidr
-  bastion_session_public_key = trimspace(file(pathexpand(var.bastion_public_key_path)))
+  bastion_session_public_key = var.enable_bastion_session ? trimspace(file(pathexpand(var.bastion_public_key_path))) : null
 }
 
 resource "oci_core_route_table" "bastion" {
@@ -64,6 +72,8 @@ resource "oci_bastion_bastion" "ecommerce" {
 }
 
 resource "oci_bastion_session" "oke_api" {
+  count = var.enable_bastion_session ? 1 : 0
+
   bastion_id             = oci_bastion_bastion.ecommerce.id
   display_name           = "ecommerce-dev-oke-api-kubectl"
   session_ttl_in_seconds = 3600

@@ -1,5 +1,9 @@
 terraform {
-  required_version = ">= 1.5.0"
+  required_version = ">= 1.12.0"
+
+  # Partial configuration: local and OCI DevOps callers supply backend
+  # credentials with `terraform init -backend-config`.
+  backend "oci" {}
 
   required_providers {
     oci = {
@@ -10,8 +14,20 @@ terraform {
 }
 
 provider "oci" {
+  auth                = var.oci_auth_type
   region              = "af-casablanca-1"
-  config_file_profile = "DEFAULT"
+  config_file_profile = var.oci_auth_type == "APIKey" ? "DEFAULT" : null
+}
+
+variable "oci_auth_type" {
+  description = "OCI provider authentication mode: APIKey locally or ResourcePrincipal in OCI DevOps."
+  type        = string
+  default     = "APIKey"
+
+  validation {
+    condition     = contains(["APIKey", "ResourcePrincipal"], var.oci_auth_type)
+    error_message = "oci_auth_type must be APIKey or ResourcePrincipal."
+  }
 }
 
 variable "compartment_ocid" {

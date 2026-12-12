@@ -15,6 +15,14 @@ locals {
       group       = "load_balancer", direction = "INGRESS", peer_type = "CIDR_BLOCK", peer = "0.0.0.0/0", protocol = "6", port_min = 443, port_max = 443, icmp_type = null, icmp_code = null,
       description = "Public HTTPS listener on the OCI Native Ingress load balancer"
     }
+    lb_http_acme_ingress = {
+      group       = "load_balancer", direction = "INGRESS", peer_type = "CIDR_BLOCK", peer = "0.0.0.0/0", protocol = "6", port_min = 80, port_max = 80, icmp_type = null, icmp_code = null,
+      description = "HTTP-01 ACME certificate validation only; no application HTTP route"
+    }
+    lb_to_acme_solver_8089 = {
+      group       = "load_balancer", direction = "EGRESS", peer_type = "NETWORK_SECURITY_GROUP", peer = "oke_pods", protocol = "6", port_min = 8089, port_max = 8089, icmp_type = null, icmp_code = null,
+      description = "HTTP-01 certificate challenge traffic to cert-manager solver pods"
+    }
     lb_to_application_pods_8082 = {
       group       = "load_balancer", direction = "EGRESS", peer_type = "NETWORK_SECURITY_GROUP", peer = "application_pods", protocol = "6", port_min = 8082, port_max = 8082, icmp_type = null, icmp_code = null,
       description = "Native Ingress backend and TCP health checks for customer-service pods"
@@ -145,6 +153,10 @@ locals {
     pods_from_workers = {
       group       = "oke_pods", direction = "INGRESS", peer_type = "NETWORK_SECURITY_GROUP", peer = "oke_workers", protocol = "all", port_min = null, port_max = null, icmp_type = null, icmp_code = null,
       description = "Worker nodes to VCN-native pods"
+    }
+    pods_from_load_balancer_acme_8089 = {
+      group       = "oke_pods", direction = "INGRESS", peer_type = "NETWORK_SECURITY_GROUP", peer = "load_balancer", protocol = "6", port_min = 8089, port_max = 8089, icmp_type = null, icmp_code = null,
+      description = "HTTP-01 challenge validation from the public LB to cert-manager solver pods"
     }
     pods_from_pods = {
       group       = "oke_pods", direction = "INGRESS", peer_type = "NETWORK_SECURITY_GROUP", peer = "oke_pods", protocol = "all", port_min = null, port_max = null, icmp_type = null, icmp_code = null,

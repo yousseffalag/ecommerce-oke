@@ -62,6 +62,30 @@ variable "ocir_namespace" {
   default     = ""
 }
 
+variable "frontend_api_url" {
+  description = "Public HTTPS API base URL compiled into React (no trailing slash)."
+  type        = string
+  default     = ""
+}
+
+variable "oidc_authority" {
+  description = "OIDC issuer/authority URL; public configuration, not a secret."
+  type        = string
+  default     = ""
+}
+
+variable "oidc_client_id" {
+  description = "Public SPA client ID for Authorization Code + PKCE."
+  type        = string
+  default     = ""
+}
+
+variable "oidc_scope" {
+  description = "Space-delimited OIDC/API scopes compiled into React."
+  type        = string
+  default     = "https://ecommerce-dev-api/customers.read https://ecommerce-dev-api/customers.write https://ecommerce-dev-api/products.read https://ecommerce-dev-api/products.write https://ecommerce-dev-api/bills.read https://ecommerce-dev-api/bills.write"
+}
+
 locals {
   public_ingress_enabled  = var.enable_public_ingress_addon
   frontend_bucket_enabled = var.enable_frontend_bucket && var.frontend_bucket_name != ""
@@ -79,6 +103,12 @@ resource "oci_containerengine_addon" "native_ingress" {
   addon_name                       = "NativeIngressController"
   cluster_id                       = oci_containerengine_cluster.ecommerce.id
   remove_addon_resources_on_delete = false
+  version                          = "v1.4.7"
+
+  depends_on = [
+    oci_containerengine_addon.cert_manager,
+    oci_identity_policy.native_ingress,
+  ]
 
   configurations {
     key   = "authType"
@@ -96,13 +126,56 @@ resource "oci_containerengine_addon" "native_ingress" {
   }
 }
 
-# Base WAF en observation: SQLi requests are logged with CHECK and not blocked.
-# Ajouter les règles OWASP complémentaires après revue des routes et faux positifs.
+resource "oci_containerengine_addon" "cert_manager" {
+  count = local.public_ingress_enabled ? 1 : 0
+
+  addon_name                       = "CertManager"
+  cluster_id                       = oci_containerengine_cluster.ecommerce.id
+  remove_addon_resources_on_delete = false
+  version                          = "v1.21.3"
+}
+
+resource "oci_identity_policy" "native_ingress" {
+  count = local.public_ingress_enabled ? 1 : 0
+
+  compartment_id = var.compartment_ocid
+  name           = "ecommerce-dev-native-ingress-workload"
+  description    = "Least-privilege workload identity for the OKE Native Ingress add-on in ecommerce-dev."
+
+  statements = [for permission in [
+    "manage load-balancers",
+    "use virtual-network-family",
+    "manage cabundles",
+    "manage cabundle-associations",
+    "manage leaf-certificates",
+    "read leaf-certificate-bundles",
+    "manage leaf-certificate-versions",
+    "manage certificate-associations",
+    "read certificate-authorities",
+    "manage certificate-authority-associations",
+    "read certificate-authority-bundles",
+    "read public-ips",
+    "manage floating-ips",
+    "manage waf-family",
+    "read cluster-family",
+  ] : "Allow any-user to ${permission} in compartment ${data.oci_identity_compartment.projet.name} where all {request.principal.type = 'workload', request.principal.namespace = 'native-ingress-controller-system', request.principal.service_account = 'oci-native-ingress-controller', request.principal.cluster_id = '${oci_containerengine_cluster.ecommerce.id}'}"]
+}
+
+# This baseline blocks the selected SQL-injection capability and allows other traffic.
+# Expand managed rules only after reviewing traffic and false positives.
+resource "oci_core_public_ip" "public_ingress" {
+  count = local.public_ingress_enabled ? 1 : 0
+
+  compartment_id = var.compartment_ocid
+  display_name   = "ecommerce-dev-public-ingress-ip"
+  lifetime       = "RESERVED"
+}
+
 resource "oci_waf_web_app_firewall_policy" "ecommerce" {
   count = local.public_ingress_enabled ? 1 : 0
 
   compartment_id = var.compartment_ocid
-  display_name   = "ecommerce-dev-waf-detection"
+  display_name   = "ecommerce-dev-waf-sqli-block"
 
   actions {
     name = "allow"
@@ -110,8 +183,9 @@ resource "oci_waf_web_app_firewall_policy" "ecommerce" {
   }
 
   actions {
-    name = "check"
-    type = "CHECK"
+    name = "block"
+    type = "RETURN_HTTP_RESPONSE"
+    code = 403
   }
 
   request_access_control {
@@ -122,12 +196,11 @@ resource "oci_waf_web_app_firewall_policy" "ecommerce" {
     rules {
       name        = "sql-injection-detection"
       type        = "PROTECTION"
-      action_name = "check"
+      action_name = "block"
 
       protection_capabilities {
-        key         = "942480"
-        version     = 2
-        action_name = "check"
+        key     = "942480"
+        version = 2
       }
     }
   }
@@ -149,8 +222,7 @@ data "oci_objectstorage_namespace" "current" {
   compartment_id = var.compartment_ocid
 }
 
-# La zone et le RRset ne sont créés que lorsque domaine et IP du LB sont fournis.
-# Il faudra aussi déléguer les NS de la zone au registrar avant publication.
+# DNS is optional and disabled for the no-custom-domain path.
 resource "oci_dns_zone" "public" {
   count = local.dns_zone_enabled ? 1 : 0
 
@@ -227,6 +299,26 @@ resource "oci_devops_build_pipeline" "ecommerce" {
       default_value = var.ocir_namespace
       description   = "OCI Container Registry namespace, supplied from local Terraform configuration"
     }
+    items {
+      name          = "VITE_API_URL"
+      default_value = var.frontend_api_url
+      description   = "Public HTTPS API base URL; required before frontend assets can be published"
+    }
+    items {
+      name          = "VITE_OIDC_AUTHORITY"
+      default_value = var.oidc_authority
+      description   = "OIDC issuer URL; required before frontend assets can be published"
+    }
+    items {
+      name          = "VITE_OIDC_CLIENT_ID"
+      default_value = var.oidc_client_id
+      description   = "Public SPA client ID; required before frontend assets can be published"
+    }
+    items {
+      name          = "VITE_OIDC_SCOPE"
+      default_value = var.oidc_scope
+      description   = "OIDC/API scopes"
+    }
   }
 }
 
@@ -239,10 +331,16 @@ resource "oci_devops_build_pipeline_stage" "build_test" {
       id = oci_devops_build_pipeline.ecommerce[0].id
     }
   }
-  build_pipeline_stage_type = "BUILD"
-  display_name              = "Tests-build-images-react"
-  image                     = "OL8_X86_64_STANDARD_10"
-  build_spec_file           = "build_spec.yaml"
+  build_pipeline_stage_type          = "BUILD"
+  display_name                       = "Tests-build-images-react"
+  image                              = "OL8_X86_64_STANDARD_10"
+  build_spec_file                    = "build_spec.yaml"
+  stage_execution_timeout_in_seconds = 3600
+  build_runner_shape_config {
+    build_runner_type = "CUSTOM"
+    ocpus             = 1
+    memory_in_gbs     = 8
+  }
   build_source_collection {
     items {
       connection_type = "GITHUB"
@@ -323,8 +421,8 @@ resource "oci_devops_build_pipeline_stage" "deliver_images" {
   }
 }
 
-# Le déploiement reste explicitement approuvé; l’environnement privé n’autorise
-# que le runner DevOps placé sur le sous-réseau API à joindre l’API OKE sur 6443.
+# Trusted pushes to main deploy the application automatically. Terraform apply
+# remains a separate, manually approved operation after a reviewed plan.
 resource "oci_devops_deploy_artifact" "oke_manifests" {
   count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
 
@@ -343,7 +441,7 @@ resource "oci_devops_deploy_pipeline" "ecommerce" {
 
   project_id   = oci_devops_project.ecommerce[0].id
   display_name = "ecommerce-private-oke-release"
-  description  = "Déploiement privé des trois services après approbation manuelle"
+  description  = "Private rolling release of the three production Deployments"
   deploy_pipeline_parameters {
     items {
       name          = "OCIR_NAMESPACE"
@@ -353,7 +451,62 @@ resource "oci_devops_deploy_pipeline" "ecommerce" {
     items {
       name          = "BUILDRUN_HASH"
       default_value = "replace-with-build-tag"
-      description   = "Tag immuable du build à déployer; vérifier l’artefact OCIR avant approbation"
+      description   = "Immutable commit tag produced by the trusted main build"
+    }
+    items {
+      name          = "FRONTEND_BUCKET_NAME"
+      default_value = local.frontend_bucket_enabled ? var.frontend_bucket_name : ""
+      description   = "Private frontend bucket; empty until explicitly configured"
+    }
+    items {
+      name          = "VITE_API_URL"
+      default_value = var.frontend_api_url
+      description   = "Public HTTPS API base URL"
+    }
+    items {
+      name          = "VITE_OIDC_AUTHORITY"
+      default_value = var.oidc_authority
+      description   = "OIDC issuer URL"
+    }
+    items {
+      name          = "VITE_OIDC_CLIENT_ID"
+      default_value = var.oidc_client_id
+      description   = "Public SPA client ID"
+    }
+    items {
+      name          = "VITE_OIDC_SCOPE"
+      default_value = var.oidc_scope
+      description   = "OIDC/API scopes"
+    }
+    items {
+      name          = "WEB_ORIGIN"
+      default_value = local.oidc_public_url
+      description   = "Public HTTPS origin served by the reserved LB address"
+    }
+    items {
+      name          = "OIDC_ISSUER_URI"
+      default_value = "https://identity.oraclecloud.com/"
+      description   = "JWT issuer validated by Spring Boot resource servers"
+    }
+    items {
+      name          = "OIDC_JWKS_URI"
+      default_value = var.oidc_authority != "" ? "${var.oidc_authority}/admin/v1/SigningCert/jwk" : ""
+      description   = "Public signing keys for JWT validation"
+    }
+    items {
+      name          = "OIDC_API_AUDIENCE"
+      default_value = var.oidc_api_audience
+      description   = "Audience accepted by Customer, Inventory, and Billing"
+    }
+    items {
+      name          = "BILLING_OIDC_TOKEN_URI"
+      default_value = var.oidc_authority != "" ? "${var.oidc_authority}/oauth2/v1/token" : ""
+      description   = "Identity Domain token endpoint (Billing client credentials remain disabled)"
+    }
+    items {
+      name          = "BILLING_OIDC_SCOPES"
+      default_value = var.oidc_scope
+      description   = "API scopes available to the optional Billing client"
     }
   }
 }
@@ -373,23 +526,6 @@ resource "oci_devops_deploy_environment" "oke_private" {
   }
 }
 
-resource "oci_devops_deploy_stage" "approve_release" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
-
-  deploy_pipeline_id = oci_devops_deploy_pipeline.ecommerce[0].id
-  deploy_stage_type  = "MANUAL_APPROVAL"
-  display_name       = "Approbation-avant-deploiement"
-  deploy_stage_predecessor_collection {
-    items {
-      id = oci_devops_deploy_pipeline.ecommerce[0].id
-    }
-  }
-  approval_policy {
-    approval_policy_type         = "COUNT_BASED_APPROVAL"
-    number_of_approvals_required = 1
-  }
-}
-
 resource "oci_devops_deploy_stage" "oke_release" {
   count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
 
@@ -399,9 +535,12 @@ resource "oci_devops_deploy_stage" "oke_release" {
   namespace                               = "commerce"
   oke_cluster_deploy_environment_id       = oci_devops_deploy_environment.oke_private[0].id
   kubernetes_manifest_deploy_artifact_ids = [oci_devops_deploy_artifact.oke_manifests[0].id]
+  rollback_policy {
+    policy_type = "AUTOMATED_STAGE_ROLLBACK_POLICY"
+  }
   deploy_stage_predecessor_collection {
     items {
-      id = oci_devops_deploy_stage.approve_release[0].id
+      id = oci_devops_deploy_pipeline.ecommerce[0].id
     }
   }
 }
@@ -452,9 +591,23 @@ output "public_cicd_preparation" {
     api_dns_record_enabled           = local.api_dns_record_enabled
     devops_project_enabled           = local.devops_project_enabled
     waf_policy_created               = local.public_ingress_enabled
-    waf_policy_mode                  = "detection-only baseline; review before blocking"
+    waf_policy_mode                  = "block selected SQL injection rule 942480; allow remaining requests"
     certificate_ocid_required        = true
+    reserved_public_ipv4_ocid        = local.public_ingress_enabled ? oci_core_public_ip.public_ingress[0].id : null
+    reserved_public_ipv4             = local.public_ingress_enabled ? oci_core_public_ip.public_ingress[0].ip_address : null
     waf_policy_ocid_required         = true
     cdn_provider_and_origin_required = true
   }
+}
+
+output "public_ingress_bindings" {
+  description = "Resource identifiers consumed by the rendered Kubernetes ingress manifests."
+  value = local.public_ingress_enabled ? {
+    compartment_id          = var.compartment_ocid
+    load_balancer_subnet_id = oci_core_subnet.load_balancer.id
+    load_balancer_nsg_id    = oci_core_network_security_group.ecommerce["load_balancer"].id
+    public_ip_id            = oci_core_public_ip.public_ingress[0].id
+    public_ipv4             = oci_core_public_ip.public_ingress[0].ip_address
+    waf_policy_id           = oci_waf_web_app_firewall_policy.ecommerce[0].id
+  } : null
 }

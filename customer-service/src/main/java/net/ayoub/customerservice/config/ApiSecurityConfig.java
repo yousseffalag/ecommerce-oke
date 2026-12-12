@@ -9,13 +9,18 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -38,6 +43,7 @@ public class ApiSecurityConfig {
                     .requestMatchers("/actuator/health/**").permitAll();
 
             if (configured(issuer, jwksUri, audience)) {
+                auth.requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/customers", "/api/customers/**")
                         .hasAuthority("SCOPE_customers.read")
                         .requestMatchers(HttpMethod.POST, "/api/customers", "/api/customers/**")
@@ -55,7 +61,9 @@ public class ApiSecurityConfig {
         });
 
         if (configured(issuer, jwksUri, audience)) {
-            http.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(jwtDecoder(issuer, jwksUri, audience))));
+            http.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt
+                    .decoder(jwtDecoder(issuer, jwksUri, audience))
+                    .jwtAuthenticationConverter(jwtAuthenticationConverter())));
         }
         return http.build();
     }
@@ -83,9 +91,26 @@ public class ApiSecurityConfig {
     private static JwtDecoder jwtDecoder(String issuer, String jwksUri, String audience) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwksUri).build();
         OAuth2TokenValidator<Jwt> issuerValidator = JwtValidators.createDefaultWithIssuer(issuer);
-        OAuth2TokenValidator<Jwt> audienceValidator = new JwtClaimValidator<List<String>>(
-                "aud", claim -> claim != null && claim.contains(audience));
+        OAuth2TokenValidator<Jwt> audienceValidator = jwt -> jwt.getAudience().contains(audience)
+                ? org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success()
+                : org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN, "Token audience does not match", null));
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(issuerValidator, audienceValidator));
         return decoder;
+    }
+
+    private static JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtGrantedAuthoritiesConverter scopes = new JwtGrantedAuthoritiesConverter();
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> scopes.convert(jwt).stream()
+                .map(authority -> authority.getAuthority())
+                .map(authority -> {
+                    String scope = authority.startsWith("SCOPE_") ? authority.substring(6) : authority;
+                    int lastSlash = scope.lastIndexOf('/');
+                    return (GrantedAuthority) new SimpleGrantedAuthority(
+                            "SCOPE_" + (lastSlash >= 0 ? scope.substring(lastSlash + 1) : scope));
+                })
+                .toList());
+        return converter;
     }
 }

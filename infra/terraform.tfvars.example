@@ -10,3 +10,4 @@ oke_api_private_ip = "__OKE_API_PRIVATE_IP__"
 
 # OCI registry namespace, not an authentication token.
 ocir_namespace = "replace-with-your-ocir-namespace"
+oke_worker_image_id = "ocid1.image.oc1.af-casablanca-1.REPLACE_ME"
