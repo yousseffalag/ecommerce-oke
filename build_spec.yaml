@@ -68,6 +68,8 @@ steps:
       commit_hash="${OCI_PRIMARY_SOURCE_COMMIT_HASH:-${OCI_TRIGGER_COMMIT_HASH:-}}"
       : "${commit_hash:?OCI DevOps did not provide the source commit hash}"
       export BUILDRUN_HASH="$commit_hash"
+      [[ "$commit_hash" =~ ^[0-9a-f]{40}$ ]]
+      sed -i "s|</head>|<meta name=\"release\" content=\"$commit_hash\"></head>|" frontend/dist/index.html
       mkdir -p customer-service/src/main/resources/static
       cp -a frontend/dist/. customer-service/src/main/resources/static/
       podman build -t customer-service:ci -f customer-service/Dockerfile customer-service

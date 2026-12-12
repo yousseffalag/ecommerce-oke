@@ -376,6 +376,7 @@ resource "oci_identity_policy" "devops_release" {
     "Allow any-user to manage devops-deployment in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', target.pipeline.id = '${oci_devops_deploy_pipeline.ecommerce[0].id}'}",
     "Allow any-user to manage cluster in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_deploy_pipeline.ecommerce[0].id}', target.cluster.id = '${oci_containerengine_cluster.ecommerce.id}'}"
     ], local.frontend_bucket_enabled ? [
+    "Allow any-user to read buckets in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', target.bucket.name = '${var.frontend_bucket_name}'}",
     "Allow any-user to manage objects in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', target.bucket.name = '${var.frontend_bucket_name}', any {request.permission = 'OBJECT_CREATE', request.permission = 'OBJECT_OVERWRITE', request.permission = 'OBJECT_INSPECT'}}"
   ] : [])
 }
