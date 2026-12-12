@@ -382,7 +382,7 @@ resource "oci_identity_policy" "devops_release" {
   name           = "ecommerce-devops-release"
   description    = "Access for the existing commerce build and OKE release pipelines"
   statements = concat([
-    "Allow any-user to manage repos in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', any {request.permission = 'REPOSITORY_INSPECT', request.permission = 'REPOSITORY_READ', request.permission = 'REPOSITORY_UPDATE'}}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.registry_publisher[0].id} to {REPOSITORY_INSPECT, REPOSITORY_READ, REPOSITORY_UPDATE} in compartment id ${var.compartment_ocid}",
     "Allow any-user to read devops-family in compartment id ${var.compartment_ocid} where any {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', request.principal.id = '${oci_devops_deploy_pipeline.ecommerce[0].id}'}",
     "Allow any-user to manage devops-deployment in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', target.pipeline.id = '${oci_devops_deploy_pipeline.ecommerce[0].id}'}",
     "Allow any-user to manage cluster in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_deploy_pipeline.ecommerce[0].id}', target.cluster.id = '${oci_containerengine_cluster.ecommerce.id}'}"
