@@ -6,7 +6,7 @@ shell: bash
 failImmediatelyOnError: true
 env:
   variables:
-    JAVA_HOME: /usr/lib64/graalvm/graalvm-java21
+    JAVA_HOME: /usr/lib/jvm/java-21-openjdk
   exportedVariables:
     - BUILDRUN_HASH
 steps:
@@ -14,7 +14,7 @@ steps:
     name: install-java-21
     command: |
       set -euo pipefail
-      yum -y install graalvm-21-native-image
+      yum -y install java-21-openjdk-devel
   - type: Command
     name: select-java-21
     command: |
@@ -27,6 +27,7 @@ steps:
     command: |
       set -euo pipefail
       chmod +x ./mvnw
+      export PATH="$JAVA_HOME/bin:$PATH"
       ./mvnw -B verify
   - type: Command
     name: terraform-format-and-validation
