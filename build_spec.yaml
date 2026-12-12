@@ -48,10 +48,8 @@ steps:
       else
         echo "No frontend test script is defined; running the production build only."
       fi
-      if [[ -n "${FRONTEND_BUCKET_NAME:-}" ]]; then
-        : "${VITE_OIDC_AUTHORITY:?Set the OIDC issuer before publishing frontend assets}"
-        : "${VITE_OIDC_CLIENT_ID:?Set the public SPA client ID before publishing frontend assets}"
-      fi
+      : "${VITE_OIDC_AUTHORITY:?Set the OIDC issuer before building the app}"
+      : "${VITE_OIDC_CLIENT_ID:?Set the public SPA client ID before building the app}"
       npm run build
   - type: Command
     name: build-service-images
@@ -101,6 +99,3 @@ outputArtifacts:
   - name: billing-image
     type: DOCKER_IMAGE
     location: billing-service:ci
-  - name: frontend-static
-    type: BINARY
-    location: frontend/dist

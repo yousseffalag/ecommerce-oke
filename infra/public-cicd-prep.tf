@@ -90,6 +90,7 @@ locals {
   public_ingress_enabled  = var.enable_public_ingress_addon
   frontend_bucket_enabled = var.enable_frontend_bucket && var.frontend_bucket_name != ""
   devops_project_enabled  = var.enable_devops_project
+  app_pipeline_enabled    = local.devops_project_enabled && var.github_repository_url != "" && nonsensitive(var.github_pat_secret_ocid != "")
   dns_zone_enabled        = var.enable_public_ingress_addon && var.public_domain_name != ""
   api_dns_record_enabled  = local.dns_zone_enabled && var.api_public_ipv4 != ""
 }
@@ -272,7 +273,7 @@ resource "oci_ons_notification_topic" "devops" {
 }
 
 resource "oci_devops_connection" "github" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   project_id      = oci_devops_project.ecommerce[0].id
   connection_type = "GITHUB_ACCESS_TOKEN"
@@ -281,7 +282,7 @@ resource "oci_devops_connection" "github" {
 }
 
 resource "oci_devops_build_pipeline" "ecommerce" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   project_id   = oci_devops_project.ecommerce[0].id
   display_name = "ecommerce-build"
@@ -327,7 +328,7 @@ resource "oci_devops_build_pipeline" "ecommerce" {
 }
 
 resource "oci_devops_build_pipeline_stage" "build_test" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   build_pipeline_id = oci_devops_build_pipeline.ecommerce[0].id
   build_pipeline_stage_predecessor_collection {
@@ -360,7 +361,7 @@ resource "oci_devops_build_pipeline_stage" "build_test" {
 # seulement après la réussite des tests. Les images :ci restent de simples
 # sorties locales du build pour satisfaire outputArtifacts.
 resource "oci_devops_deploy_artifact" "customer_image" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   project_id                 = oci_devops_project.ecommerce[0].id
   deploy_artifact_type       = "DOCKER_IMAGE"
@@ -373,7 +374,7 @@ resource "oci_devops_deploy_artifact" "customer_image" {
 }
 
 resource "oci_devops_deploy_artifact" "inventory_image" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   project_id                 = oci_devops_project.ecommerce[0].id
   deploy_artifact_type       = "DOCKER_IMAGE"
@@ -386,7 +387,7 @@ resource "oci_devops_deploy_artifact" "inventory_image" {
 }
 
 resource "oci_devops_deploy_artifact" "billing_image" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   project_id                 = oci_devops_project.ecommerce[0].id
   deploy_artifact_type       = "DOCKER_IMAGE"
@@ -399,7 +400,7 @@ resource "oci_devops_deploy_artifact" "billing_image" {
 }
 
 resource "oci_devops_build_pipeline_stage" "deliver_images" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   build_pipeline_id = oci_devops_build_pipeline.ecommerce[0].id
   build_pipeline_stage_predecessor_collection {
@@ -428,7 +429,7 @@ resource "oci_devops_build_pipeline_stage" "deliver_images" {
 # Trusted pushes to main deploy the application automatically. Terraform apply
 # remains a separate, manually approved operation after a reviewed plan.
 resource "oci_devops_deploy_artifact" "oke_manifests" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   project_id                 = oci_devops_project.ecommerce[0].id
   deploy_artifact_type       = "KUBERNETES_MANIFEST"
@@ -441,7 +442,7 @@ resource "oci_devops_deploy_artifact" "oke_manifests" {
 }
 
 resource "oci_devops_deploy_pipeline" "ecommerce" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   project_id   = oci_devops_project.ecommerce[0].id
   display_name = "ecommerce-private-oke-release"
@@ -482,41 +483,11 @@ resource "oci_devops_deploy_pipeline" "ecommerce" {
       default_value = var.oidc_scope
       description   = "OIDC/API scopes"
     }
-    items {
-      name          = "WEB_ORIGIN"
-      default_value = local.oidc_public_url
-      description   = "Public HTTPS origin served by the reserved LB address"
-    }
-    items {
-      name          = "OIDC_ISSUER_URI"
-      default_value = "https://identity.oraclecloud.com/"
-      description   = "JWT issuer validated by Spring Boot resource servers"
-    }
-    items {
-      name          = "OIDC_JWKS_URI"
-      default_value = var.oidc_authority != "" ? "${var.oidc_authority}/admin/v1/SigningCert/jwk" : ""
-      description   = "Public signing keys for JWT validation"
-    }
-    items {
-      name          = "OIDC_API_AUDIENCE"
-      default_value = var.oidc_api_audience
-      description   = "Audience accepted by Customer, Inventory, and Billing"
-    }
-    items {
-      name          = "BILLING_OIDC_TOKEN_URI"
-      default_value = var.oidc_authority != "" ? "${var.oidc_authority}/oauth2/v1/token" : ""
-      description   = "Identity Domain token endpoint (Billing client credentials remain disabled)"
-    }
-    items {
-      name          = "BILLING_OIDC_SCOPES"
-      default_value = var.oidc_scope
-      description   = "API scopes available to the optional Billing client"
-    }
   }
 }
 
 resource "oci_devops_deploy_environment" "oke_private" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   project_id              = oci_devops_project.ecommerce[0].id
   deploy_environment_type = "OKE_CLUSTER"
@@ -531,7 +502,7 @@ resource "oci_devops_deploy_environment" "oke_private" {
 }
 
 resource "oci_devops_deploy_stage" "oke_release" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   deploy_pipeline_id                      = oci_devops_deploy_pipeline.ecommerce[0].id
   deploy_stage_type                       = "OKE_DEPLOYMENT"
@@ -550,7 +521,7 @@ resource "oci_devops_deploy_stage" "oke_release" {
 }
 
 resource "oci_devops_build_pipeline_stage" "trigger_release" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   build_pipeline_id = oci_devops_build_pipeline.ecommerce[0].id
   build_pipeline_stage_predecessor_collection {
@@ -565,7 +536,7 @@ resource "oci_devops_build_pipeline_stage" "trigger_release" {
 }
 
 resource "oci_devops_trigger" "github_push" {
-  count = local.devops_project_enabled && var.github_repository_url != "" && var.github_pat_secret_ocid != "" ? 1 : 0
+  count = local.app_pipeline_enabled ? 1 : 0
 
   project_id     = oci_devops_project.ecommerce[0].id
   connection_id  = oci_devops_connection.github[0].id

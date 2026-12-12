@@ -35,7 +35,7 @@ The prepared trusted-branch flow is:
    at build time, so an unconfigured login page cannot be published by
    accident. `index.html` is uploaded with `no-cache`; other assets receive a
    short cache lifetime.
-5. A deployment pipeline server-side-applies the three ConfigMaps and three Deployment
+5. A deployment pipeline applies the three Deployment
    objects from `k8s/ci-release-template.yaml` into `commerce`. It retains
    each service's existing ConfigMaps, Vault-synced Secrets, image pull
    secret, `postgres_access` request, pool toleration, readiness checks and
@@ -186,7 +186,7 @@ in Oracle's Cost Estimator before creating the public LB; the monthly cap is
 
 The application release template omits `.spec.replicas` so existing HPA scale
 and the six currently active replicas are not reset by a routine build. The
-HPA minimum is already two per service. The template includes three ConfigMaps and three Deployments. It does not own Kubernetes Secrets, Services, HPAs,
+HPA minimum is already two per service. The template includes three Deployments. Cluster configuration owns the web origin and OIDC settings. The release does not own ConfigMaps, Secrets, Services, HPAs,
 PDBs or ingress.
 
 No custom-domain DNS record is prepared because no domain was purchased. The
