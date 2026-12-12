@@ -1,0 +1,15 @@
+# Complément de développement à charger après le compose.yaml de la racine.
+services:
+  customer-service:
+    environment:
+      COMMERCE_VERIFY_KEY: "${COMMERCE_VERIFY_KEY:?Cle publique locale requise}"
+      COMMERCE_SIGNING_KEY: "${COMMERCE_SIGNING_KEY:?Cle privee locale requise}"
+      COMMERCE_ADMIN_HASH: "${COMMERCE_ADMIN_HASH:?Empreinte admin requise}"
+      COMMERCE_VIEWER_HASH: "${COMMERCE_VIEWER_HASH:?Empreinte viewer requise}"
+  inventory-service:
+    environment:
+      COMMERCE_VERIFY_KEY: "${COMMERCE_VERIFY_KEY:?Cle publique locale requise}"
+  billing-service:
+    environment:
+      COMMERCE_VERIFY_KEY: "${COMMERCE_VERIFY_KEY:?Cle publique locale requise}"
+      BILLING_OIDC_ENABLED: "false"

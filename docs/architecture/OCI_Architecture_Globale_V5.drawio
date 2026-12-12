@@ -1,0 +1,399 @@
+<mxfile host="app.diagrams.net" pages="3">
+  <diagram name="Architecture globale OCI" id="0">
+    <mxGraphModel dx="2584" dy="1513" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2750" pageHeight="1800" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" style="text;html=1;fontSize=25;fontStyle=1;align=left;fontColor=#172b4d;" value="Architecture Globale" vertex="1">
+          <mxGeometry height="45" width="2100" x="60" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff5f2;strokeColor=#94a3b8;verticalAlign=top;align=left;spacing=12;fontStyle=1;fontSize=15;" value="OCI REGION — Casablanca" vertex="1">
+          <mxGeometry height="1440" width="2570" x="80" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#94a3b8;verticalAlign=top;align=left;spacing=12;fontStyle=1;fontSize=15;" value="VCN production · 10.0.0.0/16" vertex="1">
+          <mxGeometry height="1293" width="1680" x="140" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff;strokeColor=#94a3b8;verticalAlign=top;align=left;spacing=12;fontStyle=1;fontSize=15;" value="OCI MANAGED SERVICES — hors VCN" vertex="1">
+          <mxGeometry height="1180" width="530" x="2080" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1efff;strokeColor=#94a3b8;verticalAlign=top;align=left;spacing=12;fontStyle=1;fontSize=15;" value="PUBLIC LOAD BALANCER SUBNET · 10.0.2.0/24 · IGW" vertex="1">
+          <mxGeometry height="175" width="1580" x="195" y="355" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e7f6ed;strokeColor=#94a3b8;verticalAlign=top;align=left;spacing=12;fontStyle=1;fontSize=15;" value="OKE ENHANCED · sous-réseaux privés · NAT / SGW" vertex="1">
+          <mxGeometry height="605" width="1580" x="195" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#94a3b8;verticalAlign=top;align=left;spacing=12;fontStyle=1;fontSize=15;" value="POSTGRESQL MANAGÉ · sous-réseau privé 10.0.40.0/24 · NSG par base · sauvegardes et restauration testées" vertex="1">
+          <mxGeometry height="245" width="1540" x="235" y="1240" as="geometry" />
+        </mxCell>
+        <mxCell id="50" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e7f6ed;strokeColor=#94a3b8;verticalAlign=top;align=left;spacing=12;fontStyle=1;fontSize=15;" value="OKE API SUBNET · 10.0.3.0/28 · NSG-API" vertex="1">
+          <mxGeometry height="160" width="360" x="215" y="605" as="geometry" />
+        </mxCell>
+        <mxCell id="51" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e7f6ed;strokeColor=#94a3b8;verticalAlign=top;align=left;spacing=12;fontStyle=1;fontSize=15;" value="WORKERS PRIVÉS · 10.0.10.0/24" vertex="1">
+          <mxGeometry height="335" width="360" x="215" y="785" as="geometry" />
+        </mxCell>
+        <mxCell id="52" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e7f6ed;strokeColor=#94a3b8;verticalAlign=top;align=left;spacing=12;fontStyle=1;fontSize=15;" value="PODS · 10.0.16.0/20 routable · VCN-native CNI · NSG + NetworkPolicy" vertex="1">
+          <mxGeometry height="515" width="1110" x="600" y="605" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%229%22%20r%3D%226%22%2F%3E%3Cpath%20d%3D%22M4%2029v-5a12%2012%200%200%201%2024%200v5Z%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Navigateur / React SPA" vertex="1">
+          <mxGeometry height="65" width="290" x="630" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Crect%20x%3D%2219%22%20y%3D%2219%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Cpath%20d%3D%22M8%2013v11h11M24%2019V8H13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="DNS public · myapp.com&#xa;www → CDN · api → Load Balancer" vertex="1">
+          <mxGeometry height="65" width="350" x="1040" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="53" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Crect%20x%3D%2219%22%20y%3D%2219%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Cpath%20d%3D%22M8%2013v11h11M24%2019V8H13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Internet Gateway (IGW)" vertex="1">
+          <mxGeometry height="65" width="300" x="780" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="54" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Crect%20x%3D%2219%22%20y%3D%2219%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Cpath%20d%3D%22M8%2013v11h11M24%2019V8H13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="NAT Gateway · sortie uniquement" vertex="1">
+          <mxGeometry height="55" width="330" x="220" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="55" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Crect%20x%3D%2219%22%20y%3D%2219%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Cpath%20d%3D%22M8%2013v11h11M24%2019V8H13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Service Gateway (SGW)&#xa;Oracle Services Network" vertex="1">
+          <mxGeometry height="65" width="360" x="1340" y="265" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Crect%20x%3D%2219%22%20y%3D%2219%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Cpath%20d%3D%22M8%2013v11h11M24%2019V8H13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="OCI WAF + Flexible Load Balancer public&#xa;api.myapp.com · TLS 443 · NSG-LB" vertex="1">
+          <mxGeometry height="80" width="580" x="880" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="20" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%225%22%20y%3D%2214%22%20width%3D%2222%22%20height%3D%2215%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M10%2014V8a6%206%200%200%201%2012%200v6%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="OKE API privée · TCP 6443&#xa;Administration et déploiement" vertex="1">
+          <mxGeometry height="80" width="325" x="235" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="21" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M16%203%2029%2010v13l-13%207L3%2023V10ZM3%2010l13%207%2013-7M16%2017v13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Pool(s) OKE gérés&lt;br&gt;Minimum total : 3 workers&lt;br&gt;Cluster Autoscaler · plafond à fixer" vertex="1">
+          <mxGeometry height="86" width="320" x="235" y="825" as="geometry" />
+        </mxCell>
+        <mxCell id="22" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M16%203%2029%2010v13l-13%207L3%2023V10ZM3%2010l13%207%2013-7M16%2017v13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Worker 1 · fault domain A" vertex="1">
+          <mxGeometry height="42" width="320" x="235" y="925" as="geometry" />
+        </mxCell>
+        <mxCell id="23" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M16%203%2029%2010v13l-13%207L3%2023V10ZM3%2010l13%207%2013-7M16%2017v13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="User · Spring Boot&lt;br&gt;Service ClusterIP : user-service&lt;br&gt;JWT + autorisation · HPA" vertex="1">
+          <mxGeometry height="100" width="275" x="615" y="847.5" as="geometry" />
+        </mxCell>
+        <mxCell id="24" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%227%22%20rx%3D%2211%22%20ry%3D%224%22%2F%3E%3Cpath%20d%3D%22M5%207v18c0%206%2022%206%2022%200V7M5%2016c0%206%2022%206%2022%200%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="User PostgreSQL · multinœud&#xa;Endpoint writer DNS · TLS 5432" vertex="1">
+          <mxGeometry height="85" width="340" x="550" y="1330" as="geometry" />
+        </mxCell>
+        <mxCell id="27" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M16%203%2029%2010v13l-13%207L3%2023V10ZM3%2010l13%207%2013-7M16%2017v13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Order · Spring Boot&lt;br&gt;Service ClusterIP : order-service&lt;br&gt;JWT + contrôle de propriété · HPA" vertex="1">
+          <mxGeometry height="100" width="290" x="1005" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="28" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%227%22%20rx%3D%2211%22%20ry%3D%224%22%2F%3E%3Cpath%20d%3D%22M5%207v18c0%206%2022%206%2022%200V7M5%2016c0%206%2022%206%2022%200%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Order PostgreSQL · multinœud&#xa;Endpoint writer DNS · TLS 5432" vertex="1">
+          <mxGeometry height="85" width="340" x="980" y="1330" as="geometry" />
+        </mxCell>
+        <mxCell id="31" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M16%203%2029%2010v13l-13%207L3%2023V10ZM3%2010l13%207%2013-7M16%2017v13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Payment · Spring Boot&lt;br&gt;Service ClusterIP : payment-service&lt;br&gt;Interne · identité de service · HPA" vertex="1">
+          <mxGeometry height="100" width="300" x="1410" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="32" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%227%22%20rx%3D%2211%22%20ry%3D%224%22%2F%3E%3Cpath%20d%3D%22M5%207v18c0%206%2022%206%2022%200V7M5%2016c0%206%2022%206%2022%200%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Payment PostgreSQL · multinœud&#xa;Endpoint writer DNS · TLS 5432" vertex="1">
+          <mxGeometry height="85" width="340" x="1380" y="1330" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%227%22%20rx%3D%2211%22%20ry%3D%224%22%2F%3E%3Cpath%20d%3D%22M5%207v18c0%206%2022%206%2022%200V7M5%2016c0%206%2022%206%2022%200%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Object Storage privé · origine React&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; index.html + assets versionnés" vertex="1">
+          <mxGeometry height="80" width="400" x="2140" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="35" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M16%203%2029%2010v13l-13%207L3%2023V10ZM3%2010l13%207%2013-7M16%2017v13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="OCIR · images Docker&#xa;Pull par le runtime des nœuds via SGW" vertex="1">
+          <mxGeometry height="75" width="400" x="2140" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="36" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%225%22%20y%3D%2214%22%20width%3D%2222%22%20height%3D%2215%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M10%2014V8a6%206%200%200%201%2012%200v6%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Vault · secrets" vertex="1">
+          <mxGeometry height="75" width="400" x="2140" y="635" as="geometry" />
+        </mxCell>
+        <mxCell id="38" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M8%2024h17a6%206%200%200%200%200-12%209%209%200%200%200-17-2A7%207%200%200%200%208%2024Z%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Monitoring / Logging / APM" vertex="1">
+          <mxGeometry height="75" width="400" x="2140" y="753" as="geometry" />
+        </mxCell>
+        <mxCell id="37" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%225%22%20y%3D%2214%22%20width%3D%2222%22%20height%3D%2215%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M10%2014V8a6%206%200%200%201%2012%200v6%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="IAM · OKE Workload Identity&#xa;Politiques par compte de service" vertex="1">
+          <mxGeometry height="75" width="400" x="2140" y="872" as="geometry" />
+        </mxCell>
+        <mxCell id="56" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%225%22%20y%3D%2214%22%20width%3D%2222%22%20height%3D%2215%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M10%2014V8a6%206%200%200%201%2012%200v6%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="OCI Certificates · TLS" vertex="1">
+          <mxGeometry height="75" width="400" x="2140" y="985" as="geometry" />
+        </mxCell>
+        <mxCell id="39" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M16%203%2029%2010v13l-13%207L3%2023V10ZM3%2010l13%207%2013-7M16%2017v13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="OCI DevOps · CI/CD&#xa;Push OCIR · déploiement OKE privé" vertex="1">
+          <mxGeometry height="75" width="400" x="2140" y="1108" as="geometry" />
+        </mxCell>
+        <mxCell id="40" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%225%22%20y%3D%2214%22%20width%3D%2222%22%20height%3D%2215%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M10%2014V8a6%206%200%200%201%2012%200v6%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="OCI Bastion · accès admin" vertex="1">
+          <mxGeometry height="75" width="400" x="2140" y="1235" as="geometry" />
+        </mxCell>
+        <mxCell id="57" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Crect%20x%3D%2219%22%20y%3D%2219%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Cpath%20d%3D%22M8%2013v11h11M24%2019V8H13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="APIs externes / Internet" vertex="1">
+          <mxGeometry height="65" width="330" x="220" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="58" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Crect%20x%3D%2219%22%20y%3D%2219%22%20width%3D%2210%22%20height%3D%2210%22%2F%3E%3Cpath%20d%3D%22M8%2013v11h11M24%2019V8H13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Workloads → Vault / télémétrie via SGW&#xa;Workload Identity par service (IAM)" vertex="1">
+          <mxGeometry height="55" width="500" x="660" y="1050" as="geometry" />
+        </mxCell>
+        <mxCell id="100" edge="1" parent="1" source="9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#2563eb;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;" target="10" value="DNS">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="120" edge="1" parent="1" source="23" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#8554a8;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.106;exitY=0.997;exitDx=0;exitDy=0;exitPerimeter=0;" target="24" value="TLS 5432">
+          <mxGeometry relative="1" x="0.3342" as="geometry">
+            <mxPoint y="-1" as="offset" />
+            <mxPoint x="660" y="947.5000000000005" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="121" edge="1" parent="1" source="27" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#8554a8;fontSize=11;labelBackgroundColor=#ffffff;" target="28" value="TLS 5432">
+          <mxGeometry relative="1" x="0.3112" as="geometry">
+            <mxPoint y="-1" as="offset" />
+            <Array as="points">
+              <mxPoint x="1210" y="1138.8" />
+              <mxPoint x="1170" y="1138.8" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="122" edge="1" parent="1" source="31" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#8554a8;fontSize=11;labelBackgroundColor=#ffffff;" target="32" value="TLS 5432">
+          <mxGeometry relative="1" x="0.2866" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="130" edge="1" parent="1" source="27" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#16804b;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="23" value="HTTPS&amp;nbsp;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="131" edge="1" parent="1" source="27" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#16804b;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="31" value="HTTPS&amp;nbsp;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="132" edge="1" parent="1" source="22" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#b7791f;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" target="54" value="sortie Internet">
+          <mxGeometry relative="1" x="0.3228" y="10" as="geometry">
+            <mxPoint y="1" as="offset" />
+            <Array as="points">
+              <mxPoint x="235" y="992.5" />
+              <mxPoint x="170" y="992.5" />
+              <mxPoint x="170" y="312.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="133" edge="1" parent="1" source="54" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#b7791f;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;" target="57" value="HTTPS">
+          <mxGeometry relative="1" x="-0.5833" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="140" edge="1" parent="1" source="55" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#b7791f;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="35" value="443">
+          <mxGeometry relative="1" x="0.6496" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="141" edge="1" parent="1" source="55" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#b7791f;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="36" value="443">
+          <mxGeometry relative="1" x="0.7" y="-117" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="142" edge="1" parent="1" source="55" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#b7791f;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="38" value="443">
+          <mxGeometry relative="1" x="0.2582" y="100" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="150" edge="1" parent="1" source="56" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#b7791f;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;" target="13" value="TLS / configuration">
+          <mxGeometry relative="1" x="0.0141" as="geometry">
+            <Array as="points">
+              <mxPoint x="1850" y="1022.5" />
+              <mxPoint x="1850" y="460" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="153" edge="1" parent="1" source="39" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#b7791f;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;" target="35" value="push images">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2560" y="1145.5" />
+              <mxPoint x="2560" y="557.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="154" edge="1" parent="1" source="40" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#b7791f;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;" target="20" value="admin privé / 6443">
+          <mxGeometry relative="1" x="-0.2504" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="2340" y="1210" />
+              <mxPoint x="150" y="1210" />
+              <mxPoint x="150" y="695" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="60" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;" value="CDN mondial · points de présence régionaux&lt;br&gt;www.myapp.com · TLS + WAF edge&lt;br&gt;Cache statique · traitement des routes SPA" vertex="1">
+          <mxGeometry height="92" width="450" x="1640" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="61" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;" value="Fournisseur d’identité OIDC&lt;br&gt;Authorization Code + PKCE" vertex="1">
+          <mxGeometry height="72" width="370" x="2220" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="62" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;" value="OCI Native Ingress Controller&lt;br&gt;Configure le LB et les backends pods" vertex="1">
+          <mxGeometry height="60" width="330" x="1020" y="665" as="geometry" />
+        </mxCell>
+        <mxCell id="63" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;" value="Déploiement privé · OCI DevOps&lt;br&gt;Accès au cluster selon IAM + RBAC" vertex="1">
+          <mxGeometry height="65" width="490" x="250" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="200" edge="1" parent="1" source="9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#2563eb;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;exitX=0.8;exitY=0;entryX=0;entryY=0.2;entryDx=0;entryDy=0;entryPerimeter=0;" target="60" value="HTTPS · www">
+          <mxGeometry relative="1" x="0.5131" y="14" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="850" y="84" />
+              <mxPoint x="1618" y="84" />
+              <mxPoint x="1618" y="78.4" />
+            </Array>
+            <mxPoint x="1628" y="78.40000000000009" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="201" edge="1" parent="1" source="60" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#2563eb;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;exitX=0.88;exitY=1;entryX=0;entryY=0.25;" target="16" value="Cache MISS · GET signé SigV4">
+          <mxGeometry relative="1" x="0.3141" as="geometry" />
+        </mxCell>
+        <mxCell id="202" edge="1" parent="1" source="9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#2563eb;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;entryX=0.25;entryY=0;" target="53" value="HTTPS · api">
+          <mxGeometry relative="1" x="0.4652" y="2" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points" />
+            <mxPoint x="810" y="168" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="203" edge="1" parent="1" source="53" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#2563eb;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;exitX=0.55;exitY=1;entryX=0.22;entryY=0;" target="13" value="api.myapp.com">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="204" edge="1" parent="1" source="9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#2563eb;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;exitX=0.25;exitY=1;entryX=0.1;entryY=1;" target="61" value="Connexion OIDC">
+          <mxGeometry relative="1" x="0.0115" y="10" as="geometry">
+            <mxPoint x="-1" as="offset" />
+            <Array as="points">
+              <mxPoint x="702.5" y="180" />
+              <mxPoint x="2257" y="180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="205" edge="1" parent="1" source="62" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#b45309;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;exitX=0.72;exitY=0;entryX=0.77;entryY=1;dashed=1;" target="13" value="Configuration">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="208" edge="1" parent="1" source="58" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#b45309;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=1;entryY=0.75;dashed=1;" target="55" value="HTTPS 443">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1770" y="1077.5" />
+              <mxPoint x="1770" y="313.8" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="209" edge="1" parent="1" source="22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#b45309;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;exitX=0.001;exitY=0.462;entryX=0.3;entryY=0;dashed=1;exitDx=0;exitDy=0;exitPerimeter=0;" target="55" value="Pull OCIR via SGW">
+          <mxGeometry relative="1" x="0.1922" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="235.3" y="1003" />
+              <mxPoint x="130" y="1003" />
+              <mxPoint x="130" y="250" />
+              <mxPoint x="1463" y="250" />
+              <mxPoint x="1463" y="265" />
+            </Array>
+            <mxPoint x="250" y="1003.25" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="210" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#b45309;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;entryX=0.5;entryY=1;dashed=1;startArrow=none;startFill=0;" value="Déploiement OKE">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+            <mxPoint x="590" y="1060" as="sourcePoint" />
+            <mxPoint x="590.0000000000002" y="515.0000000000001" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="211" edge="1" parent="1" source="63" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#b45309;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;exitX=0.3;exitY=1;entryX=0.5;entryY=0;dashed=1;" target="20" value="API privée · 6443">
+          <mxGeometry relative="1" x="-0.5498" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="212" edge="1" parent="1" source="39" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#b45309;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;exitX=1;exitY=0.75;entryX=1;entryY=0.4;dashed=1;exitDx=0;exitDy=0;" target="16" value="Publication SPA">
+          <mxGeometry relative="1" x="0.7118" as="geometry">
+            <mxPoint y="-1" as="offset" />
+            <Array as="points">
+              <mxPoint x="2590" y="1164.3" />
+              <mxPoint x="2590" y="442" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="74" parent="1" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#eaf3ff;strokeColor=#879eb7;fontColor=#172b4d;fontSize=15;spacing=8;" value="Configuration des workloads&lt;br&gt;ConfigMaps · paramètres applicatifs&lt;br&gt;OCI Vault · secrets" vertex="1">
+          <mxGeometry height="86" width="320" x="1380" y="652" as="geometry" />
+        </mxCell>
+        <mxCell id="75" parent="1" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#f3f8f4;strokeColor=#879eb7;fontColor=#172b4d;fontSize=15;spacing=8;" value="HPA · production : 2 à N pods&lt;br&gt;Mode économique : 1 à N pods · redondance réduite" vertex="1">
+          <mxGeometry height="64" width="440" x="1240" y="1044" as="geometry" />
+        </mxCell>
+        <mxCell id="221" edge="1" parent="1" source="13" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#15803d;strokeWidth=2;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.18;exitY=1;entryX=0.5;entryY=0;" target="23" value="/api/users · HTTPS">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="984" y="565" />
+              <mxPoint x="752" y="565" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="222" edge="1" parent="1" source="13" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#15803d;strokeWidth=2;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.42;exitY=1;entryX=0.49;entryY=0;" target="27" value="/api/orders · HTTPS">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1123.6" y="575" />
+              <mxPoint x="980" y="575" />
+              <mxPoint x="980" y="805" />
+              <mxPoint x="1147.1" y="805" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qv1V9mMnr5ahjnWqMrol-224" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M16%203%2029%2010v13l-13%207L3%2023V10ZM3%2010l13%207%2013-7M16%2017v13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Worker 2 · fault domain B" vertex="1">
+          <mxGeometry height="42" width="320" x="235" y="980" as="geometry" />
+        </mxCell>
+        <mxCell id="qv1V9mMnr5ahjnWqMrol-226" edge="1" parent="1" source="39" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#b45309;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;dashed=1;endFill=0;exitDx=0;exitDy=0;" value="">
+          <mxGeometry relative="1" x="0.0003" as="geometry">
+            <mxPoint x="2335" y="1128.4999999999998" as="sourcePoint" />
+            <mxPoint x="590" y="1050" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qv1V9mMnr5ahjnWqMrol-225" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#526579;fontSize=13;fontColor=#172b4d;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23c74634%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M16%203%2029%2010v13l-13%207L3%2023V10ZM3%2010l13%207%2013-7M16%2017v13%22%2F%3E%3C%2Fsvg%3E;imageWidth=32;imageHeight=32;align=left;spacingLeft=42;" value="Worker 3 · fault domain C" vertex="1">
+          <mxGeometry height="42" width="320" x="235" y="1040" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="implementation" name="CDN, sécurité et résilience">
+    <mxGraphModel page="1" pageWidth="1530" pageHeight="1150" grid="1" gridSize="10">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" value="CDN, sécurité et résilience" style="text;html=1;fontSize=28;fontStyle=1;align=left;fontColor=#172b4d;" vertex="1">
+          <mxGeometry as="geometry" x="55" y="25" width="1420" height="55" />
+        </mxCell>
+        <mxCell id="10" parent="1" value="&lt;b&gt;CDN et origine privée&lt;/b&gt;&lt;br&gt;&lt;br&gt;Cache au point de présence desservant le visiteur. Les remplissages remontent à Paris. Choisir un CDN avec logique edge et signature SigV4 sur endpoint OCI S3 compatible. Identité dédiée en lecture seule sur le bucket, clé stockée côté edge et rotation documentée.&lt;br&gt;&lt;br&gt;Réécrire uniquement les navigations SPA vers /index.html. Un asset manquant renvoie 404. Cache long immutable pour /assets/* versionnés. Revalidation pour index.html. Publier les assets avant index.html et purger l’HTML lors du déploiement." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;align=left;verticalAlign=top;spacingTop=13;spacingLeft=15;fontSize=17;" vertex="1">
+          <mxGeometry as="geometry" x="55" y="102" width="685" height="260" />
+        </mxCell>
+        <mxCell id="11" parent="1" value="&lt;b&gt;API et identité&lt;/b&gt;&lt;br&gt;&lt;br&gt;WAF et limitation de débit sur api.myapp.com. Cache API désactivé. CORS limité à https://www.myapp.com. Chaque API publique valide signature, issuer, audience et expiration du JWT, puis applique les droits et la propriété des ressources.&lt;br&gt;&lt;br&gt;Payment reçoit les appels authentifiés d’Order. Si nécessaire, publier seulement une route webhook dédiée avec validation de signature et déduplication. TLS vérifié côté LB pour les backends publics et TLS pour les appels interservices et SQL." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;align=left;verticalAlign=top;spacingTop=13;spacingLeft=15;fontSize=17;" vertex="1">
+          <mxGeometry as="geometry" x="790" y="102" width="685" height="260" />
+        </mxCell>
+        <mxCell id="12" parent="1" value="&lt;b&gt;Réseau et déploiement&lt;/b&gt;&lt;br&gt;&lt;br&gt;NSG : LB → pods User et Order, workloads → base autorisée, accès à OKE API limité aux chemins d’administration et de CI/CD. Activer un moteur compatible NetworkPolicy sur nœuds gérés. Default-deny et autorisations ciblées pour DNS, probes, appels interservices, SQL et services OCI. Tester les flux refusés.&lt;br&gt;&lt;br&gt;OCI DevOps publie la SPA dans le bucket et déploie sur OKE via le chemin privé du service et RBAC. Bastion réservé à l’administration." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;align=left;verticalAlign=top;spacingTop=13;spacingLeft=15;fontSize=17;" vertex="1">
+          <mxGeometry as="geometry" x="55" y="377" width="685" height="260" />
+        </mxCell>
+        <mxCell id="13" parent="1" value="&lt;b&gt;Disponibilité et reprise&lt;/b&gt;&lt;br&gt;&lt;br&gt;Étaler les réplicas par nœud et fault domain. Utiliser readiness probes, topology spread constraints et PodDisruptionBudgets. Voir l’onglet OKE et autoscaling pour les seuils et les profils de disponibilité.&lt;br&gt;&lt;br&gt;Tester la bascule et la restauration des bases via les endpoints DNS. Fixer RPO/RTO et rétention. Paris reste la seule région d’origine et d’exécution. Documenter la reprise en cas de perte régionale, avec copie et reconstruction interrégionales si les objectifs l’exigent." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;align=left;verticalAlign=top;spacingTop=13;spacingLeft=15;fontSize=17;" vertex="1">
+          <mxGeometry as="geometry" x="790" y="377" width="685" height="260" />
+        </mxCell>
+        <mxCell id="20" parent="1" value="Paiement — traitement d’un timeout" style="text;html=1;fontSize=28;fontStyle=1;align=left;fontColor=#172b4d;" vertex="1">
+          <mxGeometry as="geometry" x="55" y="650" width="1420" height="55" />
+        </mxCell>
+        <mxCell id="30" parent="1" value="Order crée la commande PENDING et persiste une clé stable par tentative." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;" vertex="1">
+          <mxGeometry as="geometry" x="55" y="729" width="310" height="130" />
+        </mxCell>
+        <mxCell id="31" parent="1" value="Payment traite la demande avec cette clé et persiste le résultat. Propager la clé au prestataire si disponible." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;" vertex="1">
+          <mxGeometry as="geometry" x="425" y="729" width="310" height="130" />
+        </mxCell>
+        <mxCell id="41" parent="1" value="" source="30" target="31" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#15803d;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="32" parent="1" value="Timeout : Order conserve PENDING. Il réutilise la même clé ou vérifie le résultat auprès de Payment." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;" vertex="1">
+          <mxGeometry as="geometry" x="795" y="729" width="310" height="130" />
+        </mxCell>
+        <mxCell id="42" parent="1" value="" source="31" target="32" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#15803d;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="33" parent="1" value="Réconciliation : confirmer PAID ou FAILED après résultat établi. Alerter si PENDING dépasse le délai." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;" vertex="1">
+          <mxGeometry as="geometry" x="1165" y="729" width="310" height="130" />
+        </mxCell>
+        <mxCell id="43" parent="1" value="" source="32" target="33" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#15803d;strokeWidth=2;fontSize=14;labelBackgroundColor=#ffffff;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="50" parent="1" value="Si le traitement devient asynchrone : outbox transactionnelle côté producteur et déduplication par identifiant d’événement côté consommateur." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#8ca1ba;fontColor=#172b4d;fontSize=16;spacing=8;align=left;verticalAlign=top;spacingTop=13;spacingLeft=15;fontSize=17;" vertex="1">
+          <mxGeometry as="geometry" x="55" y="892" width="1420" height="65" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="oke-scaling" name="OKE et autoscaling">
+    <mxGraphModel page="1" pageWidth="1510" pageHeight="1050" grid="1" gridSize="10">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="&lt;b&gt;OKE · Placement, disponibilité et autoscaling&lt;/b&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#eaf3ff;strokeColor=#879eb7;fontColor=#172b4d;fontSize=15;spacing=8;">
+          <mxGeometry as="geometry" x="55" y="35" width="1400" height="64" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" value="&lt;b&gt;Routage, découverte et configuration&lt;/b&gt;&lt;br&gt;&lt;br&gt;Le contrôleur Ingress OCI configure le Load Balancer pour router /api/users et /api/orders vers les pods prêts. Les appels internes utilisent les Services ClusterIP et les noms DNS Kubernetes. Payment est accessible uniquement depuis le réseau interne avec authentification de service. Injecter les paramètres via ConfigMaps et les secrets depuis OCI Vault avec Workload Identity. Redéployer les pods après une modification des ConfigMaps injectées comme variables d’environnement." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#879eb7;fontColor=#172b4d;fontSize=15;spacing=8;">
+          <mxGeometry as="geometry" x="55" y="130" width="690" height="280" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" value="&lt;b&gt;Haute disponibilité en production&lt;/b&gt;&lt;br&gt;&lt;br&gt;Deux pods minimum pour User, Order et Payment. Répartir les réplicas d’un service sur des workers distincts et répartir les workers entre fault domains. Utiliser des sondes de disponibilité et un PDB minAvailable: 1 pour les interruptions volontaires. Dimensionner le pool pour absorber la perte d’un worker." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#879eb7;fontColor=#172b4d;fontSize=15;spacing=8;">
+          <mxGeometry as="geometry" x="765" y="130" width="690" height="280" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="&lt;b&gt;Autoscaling des pods&lt;/b&gt;&lt;br&gt;&lt;br&gt;HPA par Deployment pour User, Order et Payment. Profil HA de 2 à N pods. Profil économique de 1 à N pods avec perte de redondance à un seul pod. Utiliser CPU ou métriques applicatives, des resource requests et une fenêtre de stabilisation pour la réduction. Fixer les plafonds N après les tests de charge." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#879eb7;fontColor=#172b4d;fontSize=15;spacing=8;">
+          <mxGeometry as="geometry" x="55" y="435" width="690" height="280" />
+        </mxCell>
+        <mxCell id="13" parent="1" vertex="1" value="&lt;b&gt;Autoscaling des workers&lt;/b&gt;&lt;br&gt;&lt;br&gt;Trois workers gérés au minimum, répartis entre fault domains. Le Cluster Autoscaler ajoute des workers si les nouveaux pods restent en attente faute de capacité. Il retire des workers sous-utilisés lorsque les pods peuvent être replacés, dans les limites du pool et des contraintes de disponibilité. Définir les plafonds selon la capacité réseau, les quotas et les tests de charge." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#879eb7;fontColor=#172b4d;fontSize=15;spacing=8;">
+          <mxGeometry as="geometry" x="765" y="435" width="690" height="280" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
