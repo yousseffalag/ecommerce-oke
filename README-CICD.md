@@ -8,6 +8,14 @@ Push to `main` to run the signed GitHub trigger `ecommerce-main-signed`. One bui
 
 Use the full URL including `index.html`. Sign in directly on this page. The browser calls Customer, Inventory and Billing through `https://51-170-139-140.sslip.io`. Customer no longer serves the app. There is no CDN. The build publishes assets with `Cache-Control: no-store` and uploads the entry point last.
 
+## Moka Coffee Shop
+
+The French dashboard groups payments by Casablanca date. Daily order counts use creation time. Sales, units sold and average basket use paid tickets only. Existing invoices are included. The dashboard uses the paginated `GET /bills/history` endpoint and resolves names from the current products and customers.
+
+In **Caisse**, choose a walk-in (customer ID 0) or an existing customer. **Encaisser** records a payment already received at the counter. **Mettre en attente** leaves the ticket unpaid until staff confirm receipt in **Commandes**. Prices are verified at checkout and captured on each line. The application does not process card transactions.
+
+Inventory initializes twelve café products on startup, skipping existing IDs and names. Prices are starter prices in DH and can be edited in **Produits**. Quantity limits a single ticket, with zero marking an unavailable item. There is no automatic stock deduction. Product photographs are mapped by ID or menu name. See [photo sources](frontend/photos/SOURCES.md).
+
 ## Local application accounts
 
 The browser signs in through `POST /api/customers/auth/login`. Only Customer receives the signing key and salted password hashes. All three APIs verify the signature, issuer, audience, expiry and required scopes. Billing forwards the caller's session to Customer and Inventory.

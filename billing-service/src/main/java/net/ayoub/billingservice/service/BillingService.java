@@ -9,6 +9,8 @@ import net.ayoub.billingservice.model.Customer;
 import net.ayoub.billingservice.model.Product;
 import net.ayoub.billingservice.repository.BillRepository;
 import net.ayoub.billingservice.repository.ProductItemRepository;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,9 +26,33 @@ import java.util.function.Supplier;
 
 @Service
 public class BillingService {
-    public record BillRequest(long customerId, List<BillLine> items) {}
-    public record BillLine(String productId, int quantity) {}
+    public record BillRequest(Long customerId, List<BillLine> items, boolean paid) {}
+    public record BillLine(String productId, int quantity, Double expectedPrice) {}
     public record Payment(Instant paidAt) {}
+
+    public record Entry(String productId, int quantity, double unitPrice) {}
+    public record Ticket(long id, long customerId, Date billingDate, Instant paidAt, List<Entry> productItems) {}
+    public record History(List<Ticket> orders, boolean hasNext) {}
+
+    // Resolve names in the UI from its existing catalog and customer list, without per-line Feign calls.
+    @Transactional(readOnly = true)
+    public History history(int page) {
+        if (page < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        var result = bills.findAll(PageRequest.of(page, 100, Sort.by("id").descending()));
+        var orders = result.getContent().stream().map(b -> new Ticket(b.getId(), b.getCustomerId(),
+                b.getBillingDate(), b.getPaidAt(), b.getProductItems().stream()
+                .map(i -> new Entry(i.getProductId(), i.getQuantity(), i.getUnitPrice())).toList())).toList();
+        return new History(orders, result.hasNext());
+    }
+
+    // Zero represents a walk-in sale. Persisted customer IDs are strictly positive.
+    private Customer customer(long id, HttpStatus missingStatus) {
+        if (id != 0) return fetch(() -> customers.getCustomerById(id), missingStatus);
+        Customer guest = new Customer();
+        guest.setId(0L);
+        guest.setName("Client de passage");
+        return guest;
+    }
 
     private final BillRepository bills;
     private final ProductItemRepository items;
@@ -44,7 +70,7 @@ public class BillingService {
     @Transactional(readOnly = true)
     public Bill getBill(long id) {
         Bill bill = findBill(id);
-        bill.setCustomer(fetch(() -> customers.getCustomerById(bill.getCustomerId()), HttpStatus.BAD_GATEWAY));
+        bill.setCustomer(customer(bill.getCustomerId(), HttpStatus.BAD_GATEWAY));
         for (ProductItem item : bill.getProductItems()) {
             item.setProduct(fetch(() -> products.getProductById(item.getProductId()), HttpStatus.BAD_GATEWAY));
         }
@@ -53,11 +79,11 @@ public class BillingService {
 
     @Transactional
     public Bill createBill(BillRequest request) {
-        if (request.customerId() <= 0 || request.items() == null || request.items().isEmpty()) {
+        if (request.customerId() == null || request.customerId() < 0 || request.items() == null || request.items().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un client et au moins un produit sont requis.");
         }
 
-        Customer customer = fetch(() -> customers.getCustomerById(request.customerId()), HttpStatus.UNPROCESSABLE_ENTITY);
+        Customer customer = customer(request.customerId(), HttpStatus.UNPROCESSABLE_ENTITY);
         Bill bill = Bill.builder().billingDate(new Date()).customerId(customer.getId()).customer(customer).build();
         Set<String> productIds = new HashSet<>();
         List<ProductItem> lines = new ArrayList<>();
@@ -67,6 +93,9 @@ public class BillingService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Les lignes de facture sont invalides.");
             }
             Product product = fetch(() -> products.getProductById(line.productId()), HttpStatus.UNPROCESSABLE_ENTITY);
+            if (line.expectedPrice() != null && Double.compare(line.expectedPrice(), product.getPrice()) != 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Le prix du produit a changé.");
+            }
             if (line.quantity() > product.getQuantity()) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Quantité supérieure au stock disponible.");
             }
@@ -79,6 +108,7 @@ public class BillingService {
                     .build());
         }
 
+        if (request.paid()) bill.setPaidAt(Instant.now());
         bills.save(bill);
         bill.setProductItems(items.saveAll(lines));
         return bill;

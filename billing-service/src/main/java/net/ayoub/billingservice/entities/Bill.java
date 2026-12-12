@@ -18,6 +18,7 @@ public class Bill {
   private Date billingDate;
   private long customerId;
   private Instant paidAt;
+  @org.hibernate.annotations.BatchSize(size = 100)
   @OneToMany(mappedBy = "bill")
   @Builder.Default
   private List<ProductItem> productItems = new ArrayList<>();

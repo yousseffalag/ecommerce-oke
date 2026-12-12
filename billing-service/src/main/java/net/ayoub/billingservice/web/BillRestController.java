@@ -17,6 +17,11 @@ public class BillRestController {
         this.billing = billing;
     }
 
+    @GetMapping("/history")
+    public BillingService.History history(@RequestParam(defaultValue = "0") int page) {
+        return billing.history(page);
+    }
+
     @GetMapping("/{id}")
     public Bill getBill(@PathVariable long id) {
         return billing.getBill(id);

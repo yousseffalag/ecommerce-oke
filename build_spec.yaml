@@ -53,6 +53,7 @@ steps:
       set -euo pipefail
       cd frontend
       npm ci
+      node --test sales.test.js
       if node -e "const p=JSON.parse(require('fs').readFileSync('package.json')); process.exit(p.scripts && p.scripts.test ? 0 : 1)"; then
         npm test -- --run
       else
@@ -90,6 +91,8 @@ steps:
         case "$file" in
           *.js) upload "$file" application/javascript ;;
           *.css) upload "$file" text/css ;;
+          *.jpg) upload "$file" image/jpeg ;;
+          *.woff2) upload "$file" font/woff2 ;;
           *) upload "$file" "$(file --brief --mime-type "$file")" ;;
         esac
       done

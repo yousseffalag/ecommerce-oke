@@ -13,7 +13,7 @@ public class RestRepositoryConfig implements RepositoryRestConfigurer {
 
     @Override
     public void configureRepositoryRestConfiguration(RepositoryRestConfiguration config, CorsRegistry cors) {
-        cors.addMapping("/**").allowedOrigins(origin).allowedMethods("GET","POST","OPTIONS");
+        cors.addMapping("/**").allowedOrigins(origin).allowedMethods("GET","POST","PATCH","OPTIONS");
         config.exposeIdsFor(Product.class);
     }
 

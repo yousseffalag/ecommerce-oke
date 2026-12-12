@@ -9,7 +9,7 @@ import org.springframework.data.rest.core.annotation.RepositoryRestResource;
 
 import java.time.Instant;
 
-@RepositoryRestResource
+@RepositoryRestResource(exported = false)
 public interface BillRepository extends JpaRepository<Bill,Long> {
     @Modifying
     @Query("update Bill b set b.paidAt = :paidAt where b.id = :id and b.paidAt is null")
