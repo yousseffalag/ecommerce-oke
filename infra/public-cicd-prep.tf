@@ -272,6 +272,29 @@ resource "oci_ons_notification_topic" "devops" {
   description    = "Build notifications for ecommerce"
 }
 
+resource "oci_logging_log_group" "devops" {
+  count          = local.app_pipeline_enabled ? 1 : 0
+  compartment_id = var.compartment_ocid
+  display_name   = "ecommerce-devops"
+}
+
+resource "oci_logging_log" "devops" {
+  count              = local.app_pipeline_enabled ? 1 : 0
+  display_name       = "ecommerce-build-and-deploy"
+  log_group_id       = oci_logging_log_group.devops[0].id
+  log_type           = "SERVICE"
+  is_enabled         = true
+  retention_duration = 30
+  configuration {
+    source {
+      category    = "all"
+      resource    = oci_devops_project.ecommerce[0].id
+      service     = "devops"
+      source_type = "OCISERVICE"
+    }
+  }
+}
+
 resource "oci_devops_connection" "github" {
   count = local.app_pipeline_enabled ? 1 : 0
 
