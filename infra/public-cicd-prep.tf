@@ -362,6 +362,19 @@ resource "oci_devops_build_pipeline" "ecommerce" {
   }
 }
 
+data "oci_identity_compartment" "pipeline_project" {
+  count = local.app_pipeline_enabled ? 1 : 0
+  id    = var.compartment_ocid
+}
+
+resource "oci_identity_dynamic_group" "registry_publisher" {
+  count          = local.app_pipeline_enabled ? 1 : 0
+  compartment_id = data.oci_identity_compartment.pipeline_project[0].compartment_id
+  name           = "ecommerce-ocir-build"
+  description    = "Only the ecommerce build pipeline can publish service images"
+  matching_rule  = "ALL {resource.type = 'devopsbuildpipeline', resource.id = '${oci_devops_build_pipeline.ecommerce[0].id}'}"
+}
+
 resource "oci_identity_policy" "devops_release" {
   count = local.app_pipeline_enabled ? 1 : 0
 
@@ -370,7 +383,7 @@ resource "oci_identity_policy" "devops_release" {
   description    = "Access for the existing commerce build and OKE release pipelines"
   statements = concat([
     for repo in ["customer-service", "inventory-service", "billing-service"] :
-    "Allow any-user to manage repos in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', target.repo.name = 'ecommerce/${repo}', any {request.permission = 'REPOSITORY_READ', request.permission = 'REPOSITORY_UPDATE'}}"
+    "Allow dynamic-group id ${oci_identity_dynamic_group.registry_publisher[0].id} to manage repos in compartment id ${var.compartment_ocid} where all {target.repo.name = 'ecommerce/${repo}', any {request.permission = 'REPOSITORY_INSPECT', request.permission = 'REPOSITORY_READ', request.permission = 'REPOSITORY_UPDATE'}}"
     ], [
     "Allow any-user to read devops-family in compartment id ${var.compartment_ocid} where any {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', request.principal.id = '${oci_devops_deploy_pipeline.ecommerce[0].id}'}",
     "Allow any-user to manage devops-deployment in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', target.pipeline.id = '${oci_devops_deploy_pipeline.ecommerce[0].id}'}",
