@@ -1,6 +1,6 @@
 # OCI continuous deployment handoff
 
-As of December 12, 2026, the CI/CD changes are on the local branch `ci/parallel-release`. Production still uses the manually deployed release. The other checkout is being used for the public HTTPS rollout.
+As of December 12, 2026, the CI/CD changes are on the local branch `ci/parallel-release`. Verify the live release SHA using the checks below. The other checkout is being used for the public HTTPS rollout.
 
 ## Completed
 
@@ -22,4 +22,8 @@ Check the latest build for the main commit, the three registry artifacts, and th
 python scripts/verify-release.py https://51-170-139-140.sslip.io
 ```
 
-The hostname above is the candidate from the concurrent rollout. The CI/CD work has made no changes to live ingress, OIDC, GitHub webhooks or production deployments.
+The public hostname previously passed the React and signed-out API checks. Verify the HTML release meta tag against the full GitHub commit SHA after rollout. The private bucket copy can update before OCIR accepts the images, so the bucket alone cannot confirm a deployment.
+
+## Registry diagnosis
+
+OCIR denied layer uploads for the build identity and for the dedicated Vault-backed publisher with read, inspect and update access. The same publisher started and cancelled all three empty uploads (HTTP 202 and 204) with REPOSITORY_CREATE added and the CreateContainerRepository operation excluded. The build policy now uses this rule only on the three named repositories. The publisher's temporary grant was restored to its original restricted policy. The managed pipeline continues to use its own identity. The separate publisher account, group, Vault token and test policy were created via the SDK outside Terraform.
