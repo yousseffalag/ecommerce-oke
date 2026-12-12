@@ -33,11 +33,20 @@ steps:
     name: terraform-format-and-validation
     command: |
       set -euo pipefail
+      tools_dir=$(mktemp -d)
+      version=1.12.2
+      archive="terraform_${version}_linux_amd64.zip"
+      (
+        cd "$tools_dir"
+        url="https://releases.hashicorp.com/terraform/$version"
+        curl -fsSLO --retry 3 "$url/$archive"
+        curl -fsSL --retry 3 "$url/terraform_${version}_SHA256SUMS" | grep -F "  $archive" | sha256sum -c -
+        unzip -q "$archive" terraform
+      )
+      export PATH="$tools_dir:$PATH"
       terraform -chdir=infra fmt -check -recursive
       terraform -chdir=infra init -backend=false -lockfile=readonly
       terraform -chdir=infra validate
-      # Planning is deliberately deferred until the local state is migrated
-      # to an approved remote backend; an empty CI state would be misleading.
   - type: Command
     name: frontend-tests-and-build
     command: |
