@@ -12,6 +12,10 @@ spec:
       - http01:
           ingress:
             ingressClassName: ecommerce-public
+            ingressTemplate:
+              metadata:
+                annotations:
+                  oci-native-ingress.oraclecloud.com/http-listener-port: "80"
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
