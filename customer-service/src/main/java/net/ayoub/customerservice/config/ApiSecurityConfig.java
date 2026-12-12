@@ -43,7 +43,6 @@ public class ApiSecurityConfig {
                     .requestMatchers("/actuator/health/**").permitAll();
 
             if (configured(issuer, jwksUri, audience)) {
-                auth.requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/customers", "/api/customers/**")
                         .hasAuthority("SCOPE_customers.read")
                         .requestMatchers(HttpMethod.POST, "/api/customers", "/api/customers/**")

@@ -16,8 +16,15 @@ variable "oidc_api_audience" {
   default     = "https://ecommerce-dev-api/"
 }
 
+variable "oidc_additional_redirect_origins" {
+  description = "Additional HTTPS origins allowed as OIDC redirect and post-logout redirect URIs."
+  type        = list(string)
+  default     = []
+}
+
 locals {
-  oidc_apps_enabled = var.enable_oidc_apps && var.oidc_identity_domain_ocid != "" && local.public_ingress_enabled
+  oidc_apps_enabled  = var.enable_oidc_apps && var.oidc_identity_domain_ocid != "" && local.public_ingress_enabled
+  frontend_callbacks = local.frontend_hosting ? [local.frontend_entry] : []
   ecommerce_api_scopes = [
     "customers.read",
     "customers.write",
@@ -78,9 +85,9 @@ resource "oci_identity_domains_app" "ecommerce_api" {
   client_type               = "public"
   allowed_grants            = ["authorization_code"]
   allowed_operations        = ["onBehalfOfUser"]
-  redirect_uris             = ["${local.oidc_public_url}/"]
+  redirect_uris             = distinct(concat(local.frontend_callbacks, ["${local.oidc_public_url}/"], [for origin in var.oidc_additional_redirect_origins : "${trimsuffix(origin, "/")}/"]))
   logout_uri                = "${local.oidc_public_url}/"
-  post_logout_redirect_uris = [local.oidc_public_url]
+  post_logout_redirect_uris = distinct(concat(local.frontend_callbacks, [local.oidc_public_url], flatten([for origin in var.oidc_additional_redirect_origins : [trimsuffix(origin, "/"), "${trimsuffix(origin, "/")}/"]])))
   allow_offline             = false
 
   based_on_template {
@@ -114,7 +121,7 @@ output "ecommerce_oidc_configuration" {
     audience     = var.oidc_api_audience
     client_id    = oci_identity_domains_app.ecommerce_api[0].name
     scope        = join(" ", local.oidc_scope_fqs)
-    redirect_uri = "${local.oidc_public_url}/"
+    redirect_uri = local.frontend_hosting ? local.frontend_entry : "${local.oidc_public_url}/"
   } : null
 }
 

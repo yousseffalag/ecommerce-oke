@@ -32,6 +32,9 @@ spec:
           mountPath: /etc/oci-postgresql
           readOnly: true
         image: af-casablanca-1.ocir.io/${REGISTRY_NAMESPACE}/ecommerce/customer-service:${BUILDRUN_HASH}
+        env:
+        - name: WEB_ORIGIN
+          value: "${WEB_ORIGIN}"
         ports:
         - containerPort: 8082
         envFrom:
@@ -105,6 +108,9 @@ spec:
           mountPath: /etc/oci-postgresql
           readOnly: true
         image: af-casablanca-1.ocir.io/${REGISTRY_NAMESPACE}/ecommerce/inventory-service:${BUILDRUN_HASH}
+        env:
+        - name: WEB_ORIGIN
+          value: "${WEB_ORIGIN}"
         ports:
         - containerPort: 8083
         envFrom:
@@ -178,6 +184,8 @@ spec:
           mountPath: /etc/oci-postgresql
           readOnly: true
         env:
+        - name: WEB_ORIGIN
+          value: "${WEB_ORIGIN}"
         - name: CUSTOMER_URL
           value: http://customer-service-test-228:8082
         - name: INVENTORY_URL

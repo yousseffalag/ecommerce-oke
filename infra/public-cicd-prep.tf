@@ -8,7 +8,7 @@ variable "enable_public_ingress_addon" {
 }
 
 variable "enable_frontend_bucket" {
-  description = "Créer le bucket Object Storage privé du frontend React."
+  description = "Créer le bucket Object Storage du frontend React."
   type        = bool
   default     = false
 }
@@ -62,10 +62,24 @@ variable "ocir_namespace" {
   default     = ""
 }
 
+variable "enable_frontend_hosting" {
+  description = "Allow direct object reads without listing in the dedicated React bucket."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.enable_frontend_hosting || (var.enable_frontend_bucket && var.frontend_bucket_name != "" && var.frontend_api_url != "")
+    error_message = "Direct hosting requires the frontend bucket and HTTPS API origin."
+  }
+}
+
 variable "frontend_api_url" {
-  description = "Public HTTPS API base URL compiled into React (no trailing slash)."
-  type        = string
-  default     = ""
+  description = "Public HTTPS API origin compiled into the React application."
+  validation {
+    condition     = var.frontend_api_url == "" || can(regex("^https://[a-zA-Z0-9.-]+(:[0-9]+)?$", var.frontend_api_url))
+    error_message = "Use an HTTPS origin without a trailing slash."
+  }
+  type    = string
+  default = ""
 }
 
 variable "oidc_authority" {
@@ -89,6 +103,9 @@ variable "oidc_scope" {
 locals {
   public_ingress_enabled  = var.enable_public_ingress_addon
   frontend_bucket_enabled = var.enable_frontend_bucket && var.frontend_bucket_name != ""
+  frontend_hosting        = var.enable_frontend_hosting
+  frontend_origin         = "https://${data.oci_objectstorage_namespace.current.namespace}.objectstorage.af-casablanca-1.oci.customer-oci.com"
+  frontend_entry          = "${local.frontend_origin}/n/${data.oci_objectstorage_namespace.current.namespace}/b/${var.frontend_bucket_name}/o/index.html"
   devops_project_enabled  = var.enable_devops_project
   app_pipeline_enabled    = local.devops_project_enabled && var.github_repository_url != "" && nonsensitive(var.github_pat_secret_ocid != "")
   dns_zone_enabled        = var.enable_public_ingress_addon && var.public_domain_name != ""
@@ -211,14 +228,14 @@ resource "oci_waf_web_app_firewall_policy" "ecommerce" {
   }
 }
 
-# Le bucket reste privé. Aucun site statique n'est publié par ce bloc.
+# Public object reads are limited to the dedicated frontend bucket.
 resource "oci_objectstorage_bucket" "frontend" {
   count = local.frontend_bucket_enabled ? 1 : 0
 
   compartment_id = var.compartment_ocid
   name           = var.frontend_bucket_name
   namespace      = data.oci_objectstorage_namespace.current.namespace
-  access_type    = "NoPublicAccess"
+  access_type    = local.frontend_hosting ? "ObjectReadWithoutList" : "NoPublicAccess"
   storage_tier   = "Standard"
   versioning     = "Enabled"
 }
@@ -519,6 +536,11 @@ resource "oci_devops_deploy_pipeline" "ecommerce" {
   description  = "Private rolling release of the three production Deployments"
   deploy_pipeline_parameters {
     items {
+      name          = "WEB_ORIGIN"
+      default_value = local.frontend_hosting ? local.frontend_origin : local.oidc_public_url
+      description   = "Browser origin permitted by the three APIs"
+    }
+    items {
       name          = "REGISTRY_NAMESPACE"
       default_value = var.ocir_namespace
       description   = "OCI Container Registry namespace, supplied from local Terraform configuration"
@@ -531,7 +553,7 @@ resource "oci_devops_deploy_pipeline" "ecommerce" {
     items {
       name          = "FRONTEND_BUCKET_NAME"
       default_value = local.frontend_bucket_enabled ? var.frontend_bucket_name : ""
-      description   = "Private frontend bucket; empty until explicitly configured"
+      description   = "Frontend assets bucket"
     }
     items {
       name          = "VITE_API_URL"
@@ -631,7 +653,8 @@ output "public_cicd_preparation" {
   value = {
     native_ingress_addon_enabled     = local.public_ingress_enabled
     frontend_bucket_enabled          = local.frontend_bucket_enabled
-    frontend_bucket_private          = true
+    frontend_bucket_private          = !local.frontend_hosting
+    frontend_url                     = local.frontend_hosting ? local.frontend_entry : null
     dns_zone_enabled                 = local.dns_zone_enabled
     api_dns_record_enabled           = local.api_dns_record_enabled
     devops_project_enabled           = local.devops_project_enabled
@@ -641,7 +664,7 @@ output "public_cicd_preparation" {
     reserved_public_ipv4_ocid        = local.public_ingress_enabled ? oci_core_public_ip.public_ingress[0].id : null
     reserved_public_ipv4             = local.public_ingress_enabled ? oci_core_public_ip.public_ingress[0].ip_address : null
     waf_policy_ocid_required         = true
-    cdn_provider_and_origin_required = true
+    cdn_provider_and_origin_required = false
   }
 }
 

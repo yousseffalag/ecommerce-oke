@@ -60,6 +60,8 @@ steps:
       fi
       : "${VITE_OIDC_AUTHORITY:?Set the OIDC issuer before building the app}"
       : "${VITE_OIDC_CLIENT_ID:?Set the public SPA client ID before building the app}"
+      : "${FRONTEND_BUCKET_NAME:?Set the frontend bucket}"
+      [[ "$VITE_API_URL" == https://* ]] || { echo "Set an HTTPS API origin"; exit 1; }
       npm run build
   - type: Command
     name: build-service-images
@@ -70,37 +72,30 @@ steps:
       export BUILDRUN_HASH="$commit_hash"
       [[ "$commit_hash" =~ ^[0-9a-f]{40}$ ]]
       sed -i "s|</head>|<meta name=\"release\" content=\"$commit_hash\"></head>|" frontend/dist/index.html
-      mkdir -p customer-service/src/main/resources/static
-      cp -a frontend/dist/. customer-service/src/main/resources/static/
       podman build -t customer-service:ci -f customer-service/Dockerfile customer-service
       podman build -t inventory-service:ci -f inventory-service/Dockerfile inventory-service
       podman build -t billing-service:ci -f billing-service/Dockerfile billing-service
       export BUILDRUN_HASH
   - type: Command
-    name: publish-private-frontend-assets
+    name: publish-frontend
     command: |
       set -euo pipefail
-      if [[ -n "${FRONTEND_BUCKET_NAME:-}" ]]; then
-        : "${VITE_OIDC_AUTHORITY:?Frontend OIDC issuer is required for publication}"
-        : "${VITE_OIDC_CLIENT_ID:?Frontend OIDC client ID is required for publication}"
-        oci os object bulk-upload \
-          --auth resource_principal \
-          --region af-casablanca-1 \
-          --bucket-name "$FRONTEND_BUCKET_NAME" \
-          --src-dir "$OCI_PRIMARY_SOURCE_DIR/frontend/dist" \
-          --overwrite \
-          --cache-control "public, max-age=300"
-        oci os object put \
-          --auth resource_principal \
-          --region af-casablanca-1 \
-          --bucket-name "$FRONTEND_BUCKET_NAME" \
-          --name index.html \
-          --file "$OCI_PRIMARY_SOURCE_DIR/frontend/dist/index.html" \
-          --cache-control "no-cache, no-store, must-revalidate" \
-          --force
-      else
-        echo "Frontend bucket is not configured; no objects were uploaded."
-      fi
+      cd "$OCI_PRIMARY_SOURCE_DIR/frontend/dist"
+      test -s index.html
+      upload() {
+        oci os object put --auth resource_principal --region af-casablanca-1 \
+          --bucket-name "$FRONTEND_BUCKET_NAME" --name "$1" --file "$1" \
+          --content-type "$2" --content-disposition inline --cache-control no-store --force
+      }
+      # Publish the entry point only after its referenced assets exist.
+      for file in assets/*; do
+        case "$file" in
+          *.js) upload "$file" application/javascript ;;
+          *.css) upload "$file" text/css ;;
+          *) upload "$file" "$(file --brief --mime-type "$file")" ;;
+        esac
+      done
+      upload index.html 'text/html; charset=utf-8'
 outputArtifacts:
   - name: customer-image
     type: DOCKER_IMAGE
