@@ -1,3 +1,13 @@
+variable "acme_directory_ipv4" {
+  description = "Verified IPv4 of the ACME endpoint. Recheck DNS before renewals."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.acme_directory_ipv4 == "" || can(cidrnetmask("${var.acme_directory_ipv4}/32"))
+    error_message = "Supply a single IPv4 address without a prefix."
+  }
+}
+
 locals {
   nsgs = merge({
     load_balancer    = "ecommerce-dev-nsg-lb-public"
@@ -207,7 +217,16 @@ locals {
       group       = "postgresql", direction = "INGRESS", peer_type = "NETWORK_SECURITY_GROUP", peer = "application_pods", protocol = "6", port_min = 5432, port_max = 5432, icmp_type = null, icmp_code = null,
       description = "PostgreSQL connections from application_pods only"
     }
-    }, var.enable_devops_project ? {
+    }, local.public_ingress_enabled && var.acme_directory_ipv4 != "" ? {
+    pods_to_acme_directory = {
+      group       = "oke_pods", direction = "EGRESS", peer_type = "CIDR_BLOCK", peer = "${var.acme_directory_ipv4}/32", protocol = "6", port_min = 443, port_max = 443, icmp_type = null, icmp_code = null,
+      description = "ACME account registration and certificate renewal over HTTPS"
+    }
+    pods_to_acme_self_check = {
+      group       = "oke_pods", direction = "EGRESS", peer_type = "CIDR_BLOCK", peer = "${oci_core_public_ip.public_ingress[0].ip_address}/32", protocol = "6", port_min = 80, port_max = 80, icmp_type = null, icmp_code = null,
+      description = "HTTP-01 self-check on the reserved public load balancer IP"
+    }
+    } : {}, var.enable_devops_project ? {
     devops_deployer_to_api_6443 = {
       group       = "devops_deployer", direction = "EGRESS", peer_type = "NETWORK_SECURITY_GROUP", peer = "oke_api", protocol = "6", port_min = 6443, port_max = 6443, icmp_type = null, icmp_code = null,
       description = "Private OCI DevOps deployment runner to the OKE API endpoint"

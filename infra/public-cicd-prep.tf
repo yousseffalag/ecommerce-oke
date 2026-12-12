@@ -169,6 +169,10 @@ resource "oci_core_public_ip" "public_ingress" {
   compartment_id = var.compartment_ocid
   display_name   = "ecommerce-dev-public-ingress-ip"
   lifetime       = "RESERVED"
+  # Native Ingress owns the attachment to the load balancer.
+  lifecycle {
+    ignore_changes = [private_ip_id]
+  }
 }
 
 resource "oci_waf_web_app_firewall_policy" "ecommerce" {
