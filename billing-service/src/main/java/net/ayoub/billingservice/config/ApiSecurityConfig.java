@@ -1,5 +1,9 @@
 package net.ayoub.billingservice.config;
 
+import java.security.KeyFactory;
+import java.security.interfaces.RSAPublicKey;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Base64;
 import java.util.Arrays;
 import java.util.List;
 
@@ -9,7 +13,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
@@ -18,9 +21,6 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -31,9 +31,7 @@ public class ApiSecurityConfig {
     @Bean
     SecurityFilterChain apiSecurity(
             HttpSecurity http,
-            @Value("${app.security.oidc.issuer-uri:}") String issuer,
-            @Value("${app.security.oidc.jwks-uri:}") String jwksUri,
-            @Value("${app.security.oidc.audience:}") String audience) throws Exception {
+            @Value("${COMMERCE_VERIFY_KEY:}") String publicKey) throws Exception {
         http.csrf(csrf -> csrf.disable())
                 .cors(cors -> {})
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
@@ -42,7 +40,7 @@ public class ApiSecurityConfig {
             auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     .requestMatchers("/actuator/health/**").permitAll();
 
-            if (configured(issuer, jwksUri, audience)) {
+            if (!publicKey.isBlank()) {
                 auth.requestMatchers(HttpMethod.GET, "/bills", "/bills/**")
                         .hasAuthority("SCOPE_bills.read")
                         .requestMatchers(HttpMethod.POST, "/bills", "/bills/**")
@@ -59,10 +57,9 @@ public class ApiSecurityConfig {
             }
         });
 
-        if (configured(issuer, jwksUri, audience)) {
-            http.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt
-                    .decoder(jwtDecoder(issuer, jwksUri, audience))
-                    .jwtAuthenticationConverter(jwtAuthenticationConverter())));
+        if (!publicKey.isBlank()) {
+            JwtDecoder decoder = jwtDecoder(publicKey);
+            http.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(decoder)));
         }
         return http.build();
     }
@@ -83,33 +80,17 @@ public class ApiSecurityConfig {
         return source;
     }
 
-    private static boolean configured(String issuer, String jwksUri, String audience) {
-        return !issuer.isBlank() && !jwksUri.isBlank() && !audience.isBlank();
-    }
-
-    private static JwtDecoder jwtDecoder(String issuer, String jwksUri, String audience) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwksUri).build();
-        OAuth2TokenValidator<Jwt> issuerValidator = JwtValidators.createDefaultWithIssuer(issuer);
-        OAuth2TokenValidator<Jwt> audienceValidator = jwt -> jwt.getAudience().contains(audience)
+    static JwtDecoder jwtDecoder(String publicKey) throws Exception {
+        RSAPublicKey key = (RSAPublicKey) KeyFactory.getInstance("RSA")
+                .generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(publicKey)));
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(key).build();
+        OAuth2TokenValidator<Jwt> issuerValidator = JwtValidators.createDefaultWithIssuer("https://comptoir.internal");
+        OAuth2TokenValidator<Jwt> audienceValidator = jwt -> jwt.getExpiresAt() != null
+                && jwt.getAudience() != null && jwt.getAudience().contains("commerce-api")
                 ? org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success()
                 : org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(
                         new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN, "Token audience does not match", null));
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(issuerValidator, audienceValidator));
         return decoder;
-    }
-
-    private static JwtAuthenticationConverter jwtAuthenticationConverter() {
-        JwtGrantedAuthoritiesConverter scopes = new JwtGrantedAuthoritiesConverter();
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(jwt -> scopes.convert(jwt).stream()
-                .map(authority -> authority.getAuthority())
-                .map(authority -> {
-                    String scope = authority.startsWith("SCOPE_") ? authority.substring(6) : authority;
-                    int lastSlash = scope.lastIndexOf('/');
-                    return (GrantedAuthority) new SimpleGrantedAuthority(
-                            "SCOPE_" + (lastSlash >= 0 ? scope.substring(lastSlash + 1) : scope));
-                })
-                .toList());
-        return converter;
     }
 }

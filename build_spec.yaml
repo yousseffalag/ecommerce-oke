@@ -58,8 +58,6 @@ steps:
       else
         echo "No frontend test script is defined; running the production build only."
       fi
-      : "${VITE_OIDC_AUTHORITY:?Set the OIDC issuer before building the app}"
-      : "${VITE_OIDC_CLIENT_ID:?Set the public SPA client ID before building the app}"
       : "${FRONTEND_BUCKET_NAME:?Set the frontend bucket}"
       [[ "$VITE_API_URL" == https://* ]] || { echo "Set an HTTPS API origin"; exit 1; }
       npm run build

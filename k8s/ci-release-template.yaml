@@ -33,6 +33,26 @@ spec:
           readOnly: true
         image: af-casablanca-1.ocir.io/${REGISTRY_NAMESPACE}/ecommerce/customer-service:${BUILDRUN_HASH}
         env:
+        - name: COMMERCE_VERIFY_KEY
+          valueFrom:
+            secretKeyRef:
+              name: comptoir-login-v1
+              key: public-key
+        - name: COMMERCE_SIGNING_KEY
+          valueFrom:
+            secretKeyRef:
+              name: comptoir-login-v1
+              key: private-key
+        - name: COMMERCE_ADMIN_HASH
+          valueFrom:
+            secretKeyRef:
+              name: comptoir-login-v1
+              key: admin-hash
+        - name: COMMERCE_VIEWER_HASH
+          valueFrom:
+            secretKeyRef:
+              name: comptoir-login-v1
+              key: viewer-hash
         - name: WEB_ORIGIN
           value: "${WEB_ORIGIN}"
         ports:
@@ -40,8 +60,6 @@ spec:
         envFrom:
         - configMapRef:
             name: web-config
-        - configMapRef:
-            name: oidc-config
         - secretRef:
             name: customer-service-db
         resources:
@@ -109,6 +127,11 @@ spec:
           readOnly: true
         image: af-casablanca-1.ocir.io/${REGISTRY_NAMESPACE}/ecommerce/inventory-service:${BUILDRUN_HASH}
         env:
+        - name: COMMERCE_VERIFY_KEY
+          valueFrom:
+            secretKeyRef:
+              name: comptoir-login-v1
+              key: public-key
         - name: WEB_ORIGIN
           value: "${WEB_ORIGIN}"
         ports:
@@ -116,8 +139,6 @@ spec:
         envFrom:
         - configMapRef:
             name: web-config
-        - configMapRef:
-            name: oidc-config
         - secretRef:
             name: inventory-service-db
         resources:
@@ -184,6 +205,11 @@ spec:
           mountPath: /etc/oci-postgresql
           readOnly: true
         env:
+        - name: COMMERCE_VERIFY_KEY
+          valueFrom:
+            secretKeyRef:
+              name: comptoir-login-v1
+              key: public-key
         - name: WEB_ORIGIN
           value: "${WEB_ORIGIN}"
         - name: CUSTOMER_URL
@@ -196,15 +222,8 @@ spec:
         envFrom:
         - configMapRef:
             name: web-config
-        - configMapRef:
-            name: oidc-config
-        - configMapRef:
-            name: billing-oauth-config
         - secretRef:
             name: billing-service-db
-        - secretRef:
-            name: billing-internal-oidc
-            optional: true
         resources:
           requests:
             cpu: 200m
