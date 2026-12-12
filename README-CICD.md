@@ -10,10 +10,10 @@ As of December 12, 2026, the CI/CD changes are on the local branch `ci/parallel-
 
 ## Remaining steps in order
 
-1. Store the GitHub credential in OCI Vault as `ecommerce-dev-github-pat`. A metadata lookup found zero active secrets with that name in the project compartment. Supply the secret OCID to Terraform through private configuration.
-2. Integrate this branch with the latest HTTPS changes on main. Configure `github_repository_url` and `github_pat_secret_ocid` alongside the existing DevOps project configuration. Review the plan against current remote state and confirm runner charges before enabling builds.
-3. Provision the GitHub connection, pipelines, environment and trigger. Finalize the build and deploy identities and their scoped access using `infra/ci-cd-iam-policy-proposal.md`. Configure the signed push webhook for main in GitHub.
-4. After the concurrent HTTPS rollout is stable, run one release from main. Match the source commit to the three OCIR image tags, running pod digests and successful rollouts. Record elapsed time.
+1. The active Vault credential is configured. OCI validated the external GitHub connection after the connection and build identities received scoped secret access.
+2. Terraform provisioned the build pipeline and its three stages, four artifacts, private OKE environment, deployment pipeline and stage, push trigger and scoped release IAM policy. Both the first and subsequent main builds have user approval.
+3. Publish the CI branch changes to main and connect the GitHub push webhook using the OCI trigger URL and signing secret. Keep those values local. For future Terraform operations, retain the GitHub repository URL and secret OCID as inputs. Omitting them can plan deletion of the pipelines. Reconcile the separate HTTPS worktree before a full apply.
+4. Public TLS, React and all three anonymous API checks passed at the hostname below. Run one release from main. Match the source commit to the three OCIR image tags, running pod digests and successful rollouts. Record elapsed time.
 5. Run the command below with the verified public origin. Add it as a post-deployment check and verify the failure/rollback path in a controlled release. Confirm an authenticated browser can load customer, inventory and billing data. The anonymous check does not exercise signed-in flows.
 
 ```powershell

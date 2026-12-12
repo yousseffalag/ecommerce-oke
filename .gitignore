@@ -61,6 +61,7 @@ k8s/*secret*.yaml
 infra/terraform.tfstate*
 infra/*.tfplan
 infra/terraform.tfvars
+*.tfvars.json
 
 # Temporary/editor/OS files
 *.tmp

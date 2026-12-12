@@ -31,7 +31,7 @@ spec:
         - name: db-ca
           mountPath: /etc/oci-postgresql
           readOnly: true
-        image: af-casablanca-1.ocir.io/${OCIR_NAMESPACE}/ecommerce/customer-service:${BUILDRUN_HASH}
+        image: af-casablanca-1.ocir.io/${REGISTRY_NAMESPACE}/ecommerce/customer-service:${BUILDRUN_HASH}
         ports:
         - containerPort: 8082
         envFrom:
@@ -104,7 +104,7 @@ spec:
         - name: db-ca
           mountPath: /etc/oci-postgresql
           readOnly: true
-        image: af-casablanca-1.ocir.io/${OCIR_NAMESPACE}/ecommerce/inventory-service:${BUILDRUN_HASH}
+        image: af-casablanca-1.ocir.io/${REGISTRY_NAMESPACE}/ecommerce/inventory-service:${BUILDRUN_HASH}
         ports:
         - containerPort: 8083
         envFrom:
@@ -182,7 +182,7 @@ spec:
           value: http://customer-service-test-228:8082
         - name: INVENTORY_URL
           value: http://inventory-service-test-228:8083
-        image: af-casablanca-1.ocir.io/${OCIR_NAMESPACE}/ecommerce/billing-service:${BUILDRUN_HASH}
+        image: af-casablanca-1.ocir.io/${REGISTRY_NAMESPACE}/ecommerce/billing-service:${BUILDRUN_HASH}
         ports:
         - containerPort: 8084
         envFrom:

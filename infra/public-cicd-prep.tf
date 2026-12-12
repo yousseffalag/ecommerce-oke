@@ -281,6 +281,18 @@ resource "oci_devops_connection" "github" {
   display_name    = "ecommerce-github"
 }
 
+resource "oci_identity_policy" "devops_github_secret" {
+  count = local.app_pipeline_enabled ? 1 : 0
+
+  compartment_id = var.compartment_ocid
+  name           = "ecommerce-devops-github-secret"
+  description    = "Read the GitHub source credential for this connection and build pipeline"
+  statements = [
+    for principal in [oci_devops_connection.github[0].id, oci_devops_build_pipeline.ecommerce[0].id] :
+    "Allow any-user to read secret-bundles in compartment id ${var.compartment_ocid} where all {request.principal.id = '${principal}', target.secret.id = '${var.github_pat_secret_ocid}'}"
+  ]
+}
+
 resource "oci_devops_build_pipeline" "ecommerce" {
   count = local.app_pipeline_enabled ? 1 : 0
 
@@ -300,13 +312,13 @@ resource "oci_devops_build_pipeline" "ecommerce" {
       description   = "Bucket privé d’assets React; vide tant que la publication n’est pas autorisée"
     }
     items {
-      name          = "OCIR_NAMESPACE"
+      name          = "REGISTRY_NAMESPACE"
       default_value = var.ocir_namespace
       description   = "OCI Container Registry namespace, supplied from local Terraform configuration"
     }
     items {
       name          = "VITE_API_URL"
-      default_value = var.frontend_api_url
+      default_value = var.frontend_api_url != "" ? var.frontend_api_url : "/"
       description   = "Public HTTPS API base URL; required before frontend assets can be published"
     }
     items {
@@ -325,6 +337,24 @@ resource "oci_devops_build_pipeline" "ecommerce" {
       description   = "OIDC/API scopes"
     }
   }
+}
+
+resource "oci_identity_policy" "devops_release" {
+  count = local.app_pipeline_enabled ? 1 : 0
+
+  compartment_id = var.compartment_ocid
+  name           = "ecommerce-devops-release"
+  description    = "Access for the existing commerce build and OKE release pipelines"
+  statements = concat([
+    for repo in ["customer-service", "inventory-service", "billing-service"] :
+    "Allow any-user to manage repos in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', target.repo.name = 'ecommerce/${repo}', any {request.permission = 'REPOSITORY_READ', request.permission = 'REPOSITORY_UPDATE'}}"
+    ], [
+    "Allow any-user to read devops-family in compartment id ${var.compartment_ocid} where any {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', request.principal.id = '${oci_devops_deploy_pipeline.ecommerce[0].id}'}",
+    "Allow any-user to manage devops-deployment in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', target.pipeline.id = '${oci_devops_deploy_pipeline.ecommerce[0].id}'}",
+    "Allow any-user to manage cluster in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_deploy_pipeline.ecommerce[0].id}', target.cluster.id = '${oci_containerengine_cluster.ecommerce.id}'}"
+    ], local.frontend_bucket_enabled ? [
+    "Allow any-user to manage objects in compartment id ${var.compartment_ocid} where all {request.principal.id = '${oci_devops_build_pipeline.ecommerce[0].id}', target.bucket.name = '${var.frontend_bucket_name}', any {request.permission = 'OBJECT_CREATE', request.permission = 'OBJECT_OVERWRITE', request.permission = 'OBJECT_INSPECT'}}"
+  ] : [])
 }
 
 resource "oci_devops_build_pipeline_stage" "build_test" {
@@ -449,7 +479,7 @@ resource "oci_devops_deploy_pipeline" "ecommerce" {
   description  = "Private rolling release of the three production Deployments"
   deploy_pipeline_parameters {
     items {
-      name          = "OCIR_NAMESPACE"
+      name          = "REGISTRY_NAMESPACE"
       default_value = var.ocir_namespace
       description   = "OCI Container Registry namespace, supplied from local Terraform configuration"
     }
@@ -465,7 +495,7 @@ resource "oci_devops_deploy_pipeline" "ecommerce" {
     }
     items {
       name          = "VITE_API_URL"
-      default_value = var.frontend_api_url
+      default_value = var.frontend_api_url != "" ? var.frontend_api_url : "/"
       description   = "Public HTTPS API base URL"
     }
     items {
