@@ -1,0 +1,176 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx,xcolor,hyperref}
+\definecolor{moka}{HTML}{165B50}
+\hypersetup{colorlinks=true,urlcolor=moka}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\begin{document}
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{Migration de la caisse Moka sur Oracle Cloud}
+Entreprise X • Travaux pratiques encadrés par le Pr. Kamal El Guemmat
+
+\subsection*{Du poste de caisse à une application accessible en ligne}
+Au comptoir, une vente relie trois informations : le client, les produits choisis et le ticket à régler. L’entreprise X veut conserver ce parcours en migrant l’application locale vers OCI, tout en pouvant livrer une nouvelle version et absorber un pic de commandes sans interrompre la prise de tickets.
+
+\begin{center}\includegraphics[width=\linewidth,height=8.54cm,keepaspectratio]{docs/apercus/caisse.png}\\{\small Figure 1. La caisse Moka, capture fonctionnelle fournie dans le dépôt.}\end{center}
+\subsection*{Trois services, trois bases de données}
+React 19 et Vite 6 produisent les fichiers statiques du navigateur. Customer gère les clients dans la base customer. Inventory gère la carte et les prix dans inventory. Billing enregistre les tickets, leurs lignes et les règlements dans billing. Les trois bases logiques résident sur le même système PostgreSQL 18 privé.
+
+Lors de la création du ticket, Billing consulte Customer et Inventory via OpenFeign, puis écrit dans sa propre base. Les API utilisent Java 21, Spring Boot 4, Spring Security et Spring Data JPA. Node.js 22, npm et Maven interviennent à la construction.
+
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{01   Établir le périmètre OCI}
+\subsection*{Commencer par le compartiment ecommerce-dev}
+Le premier choix porte sur le périmètre de gestion. Dans la région Casablanca (af-casablanca-1), le compartiment ecommerce-dev regroupe les ressources de développement de Moka. Son identifiant est fourni à Terraform. Le code lit un compartiment existant via une source de données OCI Identity. La création initiale du compartiment constitue donc un préalable à la pile.
+
+\subsection*{Séparer les identités et leurs autorisations}
+L’identité de provisionnement prépare le réseau, le cluster et les services managés. Une identité de build publie les livrables. Le pipeline de déploiement reçoit les droits nécessaires pour livrer sur OKE. Cette séparation permet de diagnostiquer un refus au niveau du service concerné et de limiter la portée d’un droit de publication au compartiment et aux dépôts utiles.
+
+\subsection*{Établir une référence commune pour Terraform}
+Le backend OCI enregistre l’état dans un bucket Object Storage privé et versionné. Cet état associe les ressources déclarées à leurs identifiants réels. Le bucket de la caisse, qui distribue du contenu public, a une fonction et une politique d’accès distinctes. Un retour à une ancienne version de l’état exige de le rapprocher des ressources réellement présentes.
+
+\subsection*{Ordre d’exécution et contrôle}
+Sélectionner le compartiment dans la console, relever son OCID et renseigner compartment\_ocid. Préparer le backend, lancer terraform init avec ses paramètres, puis terraform validate et terraform plan. Examiner en particulier les suppressions ou remplacements proposés avant application. Contrôler le nom du compartiment retourné par la pile et la région des ressources.
+
+Références de mise en œuvre : infra/main.tf et infra/terraform-state-bucket.tf.
+
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{02   Architecture réseau et circulation des données}
+\subsection*{Lecture du schéma}
+Le navigateur suit deux chemins. Pour afficher la caisse, il télécharge le frontend depuis Object Storage. L’architecture actuelle déclarée par l’équipe intercale un CDN pour rapprocher les images et les fichiers JavaScript des points de vente. Pour créer un ticket, le navigateur envoie une requête HTTPS au répartiteur public, qui suit les routes de l’Ingress vers les pods privés.
+
+\begin{center}\includegraphics[width=\linewidth,height=8.64cm,keepaspectratio]{docs/architecture/OCI_Architecture_black.png}\\{\small Figure 2. Architecture OCI et chaîne CI/CD fournies pour le projet. La partie droite suit le build commun, la publication des images et le déploiement sur OKE.}\end{center}
+Dans la partie gauche, User, Order et Payment sont des libellés de conception. Moka déploie Customer, Inventory et Billing. Les trois bases logiques partagent le système PostgreSQL à un nœud visible dans la console. La capture Object Storage précise également que le bucket frontend autorise la lecture publique.
+
+\subsection*{Isolation dans le VCN 10.0.0.0/16}
+Le répartiteur occupe 10.0.2.0/24. Les nœuds OKE (10.0.10.0/24) et les pods (10.0.16.0/20) restent privés. Les groupes de sécurité encadrent les accès à PostgreSQL sur le port 5432 dans 10.0.40.0/24. Le Bastion donne un accès temporaire à l’API Kubernetes privée sur le port 6443.
+
+Les routes privées utilisent la Service Gateway pour les services OCI couverts et la NAT Gateway pour les sorties Internet. External Secrets synchronise les secrets de connexion depuis OCI Vault. Les API contrôlent les JWT et les droits avant de servir les données métier.
+
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{03   Installer la plateforme applicative}
+\subsection*{Préparer le cluster privé et ses pools}
+Après le VCN, OKE Enhanced utilise un sous-réseau dédié pour son API privée et des sous-réseaux distincts pour les nœuds et les pods. Le pool système héberge les composants de plateforme. Le pool applicatif fournit les ressources des trois API. Cette organisation permet de dimensionner les applications indépendamment des composants système.
+
+\subsection*{Raccorder les pods à leurs données}
+Le service OCI Database with PostgreSQL est placé dans son propre sous-réseau. Les scripts de bootstrap créent customer, inventory et billing. Les Jobs Kubernetes exécutent les initialisations SQL avec les paramètres issus des secrets. Billing consulte les deux autres domaines par API afin que chaque service reste responsable de ses écritures.
+
+\subsection*{Permettre l’administration sans exposer Kubernetes}
+OCI Bastion établit une session temporaire vers le point de terminaison privé. Depuis ce chemin, vérifier les nœuds, le namespace commerce, les Jobs et les Deployments. OCI DevOps dispose de son propre environnement de déploiement privé. Les postes de caisse accèdent uniquement aux points d’entrée web.
+
+\subsection*{Brancher le trafic public}
+Le contrôleur OCI Native Ingress traduit les règles Kubernetes en configuration du répartiteur. Les préfixes /api/customers, /api/products et /bills desservent Customer, Inventory et Billing. La terminaison TLS protège le trajet public. L’origine autorisée par les API doit correspondre à celle du frontend servi au navigateur.
+
+\subsection*{Distribuer les fichiers statiques}
+Le CDN figure dans l’architecture actuelle communiquée par l’équipe, avec Object Storage comme origine des ressources React. Les photos et bundles versionnés se prêtent au cache. Le document index.html doit permettre une mise à jour rapide des références de version. Le test public consigné en fin de rapport porte sur l’origine. Le domaine de diffusion, la règle de cache et un résultat HIT restent à documenter.
+
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{04   Dimensionnement et disponibilité}
+\subsection*{Capacité de départ}
+Terraform décrit un nœud système et deux nœuds applicatifs de 1 OCPU et 8 Go chacun, soit 3 OCPU et 24 Go provisionnés. Chaque pod métier réserve 200 mCPU et 256 MiB avec une limite mémoire de 768 MiB. À deux réplicas par service, les six pods réservent ensemble 1,2 CPU Kubernetes et 1 536 MiB, hors composants système.
+
+PostgreSQL dispose de 1 OCPU et 16 Go de mémoire. Mutualiser l’instance réduit le coût fixe des trois bases. Une panne de cette instance affecte toutefois les trois services. La réplication des pods couvre la couche applicative uniquement.
+
+\subsection*{Évaluer le stockage}
+Les photos sources du frontend représentent environ 1 Mo avant compilation. Le bucket doit aussi contenir les bundles et les versions conservées. Pour PostgreSQL, un scénario de 500 tickets par jour à 4 Kio par ticket et ses lignes représente environ 0,70 Gio par an avant index, journaux et sauvegardes. Ces hypothèses de dimensionnement devront être remplacées par des mesures du volume réel.
+
+\subsection*{Deux niveaux de mise à l’échelle}
+Le HPA ajuste le nombre de pods selon les métriques. Le Cluster Autoscaler de l’architecture actuelle déclarée par l’équipe agrandit le pool lorsque des pods demandés restent impossibles à placer sur les nœuds disponibles. Il peut ensuite réduire le pool selon ses règles. Une borne haute limite les dépenses. Le dépôt décrit les tailles des pools mais ne fournit pas de preuve d’activation du Cluster Autoscaler.
+
+\subsection*{Pourquoi des services managés ?}
+OKE conserve le modèle de déploiement par conteneurs et confie le plan de contrôle à OCI. Le DBaaS PostgreSQL préserve les dépendances SQL et réduit l’administration du moteur. Terraform conserve le contrôle du réseau et du calcul. Object Storage évite de réserver un serveur pour des fichiers statiques. Le gain du CDN doit être évalué sur le taux de cache, la latence et le coût du trafic.
+
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{05   Construire la chaîne CI/CD}
+\subsection*{Du commit aux artefacts}
+Un push sur main déclenche le webhook GitHub signé. Le projet OCI DevOps relie la connexion GitHub au build ecommerce-build. Son runner de 1 OCPU et 8 Go installe Java 21, exécute le wrapper Maven en phase verify et contrôle le format et la validité Terraform. Une erreur de test arrête le build avant publication.
+
+Le runner installe les dépendances frontend depuis le fichier de verrouillage avec npm ci, lance les contrôles prévus puis compile React avec Vite. La construction produit aussi trois images. Chaque image est associée au service correspondant dans OCIR. Une modification de la caisse déclenche aujourd’hui également le travail de construction des backends.
+
+\subsection*{De la livraison au déploiement privé}
+La publication du frontend transfère les fichiers statiques puis index.html dans Object Storage. Le stage de livraison des artefacts publie les images dans OCIR. Le stage suivant déclenche ecommerce-private-oke-release. Son environnement OKE privé cible le cluster et le stage Deployer-commerce applique le manifeste de release au namespace commerce.
+
+Pendant la mise à jour progressive, les sondes conditionnent le passage du trafic vers les nouveaux pods. Le manifeste ne fixe pas le nombre de réplicas pour préserver la décision du HPA. Une politique de rollback automatique est déclarée pour le stage OKE. Le frontend publié séparément nécessite son propre contrôle de version.
+
+\subsection*{Suivi de livraison}
+OCI Logging recueille les journaux DevOps et le projet dispose d’un sujet OCI Notifications. Pour reconstituer une livraison, rapprocher le SHA GitHub, le build, les images livrées, le déploiement OKE et le marqueur de version HTML. Le journal du dernier stage permet de distinguer un échec de construction, de publication OCIR ou de déploiement privé.
+
+Références : build\_spec.yaml, infra/public-cicd-prep.tf, k8s/ci-release-template.yaml et README-CICD.md.
+
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{06   Recette et procédure de livraison}
+\subsection*{1. Valider la version locale}
+Depuis la racine du projet, exécuter mvnw.cmd -B verify avec Java 21. Dans frontend, lancer npm ci puis npm run build. Suivre docs/demarrage-local.md pour exercer le parcours de caisse. Conserver le commit testé pour le rapprocher ensuite de la livraison OCI.
+
+\subsection*{2. Provisionner l’infrastructure}
+Dans infra, renseigner les variables de l’environnement à partir du fichier exemple. Initialiser Terraform, examiner le plan avec terraform plan puis appliquer le plan approuvé. Contrôler le VCN, les routes, les groupes de sécurité, les pools OKE privés, le système PostgreSQL, le bucket frontend et les droits du pipeline.
+
+\subsection*{3. Initialiser les données et les accès}
+Renseigner Vault et vérifier la synchronisation des secrets dans le namespace commerce. Les scripts sql/*-bootstrap.sql créent les bases dédiées. Les Jobs k8s/*-db-init-job.yaml initialisent les structures métier. Pour reprendre des données locales existantes, exporter puis restaurer chaque base et rapprocher le nombre de clients, de produits, de tickets et les totaux encaissés avant bascule.
+
+\subsection*{4. Publier la version}
+Le push sur main déclenche OCI DevOps. build\_spec.yaml construit le frontend et les trois images. Le pipeline pousse les images dans OCIR, publie les ressources statiques avant index.html et livre les Deployments sur OKE. Les sondes de disponibilité conditionnent le routage vers les nouveaux pods. Vérifier la cohérence entre VITE\_API\_URL, l’hôte Ingress et WEB\_ORIGIN pour les appels du navigateur.
+
+\subsection*{5. Contrôler le déploiement}
+Depuis le réseau autorisé, exécuter kubectl -n commerce get deploy,pods,hpa,ingress et vérifier les réplicas disponibles pour les trois services. Corréler le commit du frontend et celui du pipeline. Depuis Internet, ouvrir la caisse, charger la carte, créer un ticket de test et confirmer son règlement dans un environnement de recette.
+
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{07   Vérifier la mise en ligne}
+\subsection*{Observation du 13 décembre 2026 à 00 h 02 UTC}
+Une requête HTTPS HEAD vers le fichier index.html du bucket ecommerce-dev-frontend a reçu HTTP/1.1 200 OK. Object Storage a renvoyé un document text/html de 798 octets et Cache-Control: no-store. Le test établit l’accessibilité publique de la page d’entrée à cet instant. Le parcours authentifié et la disponibilité des API demandent une vérification distincte.
+
+\href{https://ax4p6vudjidq.objectstorage.af-casablanca-1.oci.customer-oci.com/n/ax4p6vudjidq/b/ecommerce-dev-frontend/o/index.html}{Ouvrir le point d’entrée HTTPS vérifié}\par
+\begin{center}\includegraphics[width=\linewidth,height=7.41cm,keepaspectratio]{docs/apercus/tableau-de-bord.png}\\{\small Figure 3. Tableau de bord du projet, utilisé pour contrôler les indicateurs après la saisie des tickets. Capture issue du dépôt.}\end{center}
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{08   Compartiment et réseau}
+\begin{center}\includegraphics[width=\linewidth,height=9.81cm,keepaspectratio]{docs/captures/compartments.png}\\{\small Figure 4. Le compartiment ecommerce-dev est actif dans OCI Identity.}\end{center}
+\begin{center}\includegraphics[width=\linewidth,height=9.81cm,keepaspectratio]{docs/captures/subnets.png}\\{\small Figure 5. Les sous-réseaux de PostgreSQL, du Bastion et d’OKE sont privés. Celui du répartiteur est public.}\end{center}
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{09   Cluster OKE et points d’accès}
+\begin{center}\includegraphics[width=\linewidth,height=9.81cm,keepaspectratio]{docs/captures/10.png}\\{\small Figure 6. Le cluster ecommerce-dev-oke est actif et comporte deux pools de nœuds.}\end{center}
+\begin{center}\includegraphics[width=\linewidth,height=9.81cm,keepaspectratio]{docs/captures/3.png}\\{\small Figure 7. Le cluster Enhanced utilise le réseau natif du VCN. L’API Kubernetes dispose d’un point de terminaison privé.}\end{center}
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{10   Stockage et persistance}
+\begin{center}\includegraphics[width=\linewidth,height=9.81cm,keepaspectratio]{docs/captures/4.png}\\{\small Figure 8. Le frontend utilise un bucket public. Le bucket distinct qui conserve l’état Terraform est privé.}\end{center}
+\begin{center}\includegraphics[width=\linewidth,height=9.81cm,keepaspectratio]{docs/captures/9.png}\\{\small Figure 9. Le système ecommerce-dev-postgresql est actif. Sa configuration à un nœud prévoit 1 OCPU et 16 Go de mémoire.}\end{center}
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{11   Secrets et images des services}
+\begin{center}\includegraphics[width=\linewidth,height=9.81cm,keepaspectratio]{docs/captures/6.png}\\{\small Figure 10. OCI Vault répertorie les secrets de configuration utilisés pour les accès aux bases et aux services.}\end{center}
+\begin{center}\includegraphics[width=\linewidth,height=9.81cm,keepaspectratio]{docs/captures/5.png}\\{\small Figure 11. OCIR conserve les images des services Billing, Inventory et Customer dans trois dépôts privés.}\end{center}
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{12   Construction et déploiement}
+\begin{center}\includegraphics[width=\linewidth,height=9.81cm,keepaspectratio]{docs/captures/8.png}\\{\small Figure 12. Le pipeline ecommerce-build enchaîne la construction, la livraison des images à OCIR et le déclenchement du déploiement.}\end{center}
+\begin{center}\includegraphics[width=\linewidth,height=9.81cm,keepaspectratio]{docs/captures/7.png}\\{\small Figure 13. Le pipeline ecommerce-private-oke-release a terminé Deployer-commerce avec succès le 12 décembre 2026. Durée totale de la livraison : 59 secondes.}\end{center}
+\newpage
+{\small\color{moka} UH2C / ENSET \hfill Architecture cloud • 2026--2027}\par
+\section*{13   Limites du pipeline et décisions}
+\subsection*{Une chaîne de livraison commune aux trois services}
+Le découpage métier en trois services et trois bases permet de faire évoluer leur code séparément. La livraison utilise cependant un build partagé et un stage OKE commun. Une modification isolée d’Inventory reconstruit le frontend et les trois images. Un échec de test dans Customer peut ainsi retarder une correction indépendante de Billing.
+
+La première évolution consiste à sélectionner les composants touchés par le commit, puis à publier et promouvoir chacun par digest. Un changement du POM parent ou d’un contrat partagé doit continuer à lancer les contrôles des services dépendants. Des tests de contrat entre Billing et ses deux dépendances préservent la compatibilité pendant des déploiements décalés.
+
+\subsection*{Deux surfaces à remettre en cohérence}
+Le frontend peut devenir public avant la fin du rollout des API. Le rollback automatique du stage OKE rétablit le backend concerné tandis que le navigateur peut déjà avoir reçu le nouveau frontend. Une version de livraison qui enregistre les digests des images et la version des objets frontend permettrait de revenir à un ensemble compatible.
+
+\subsection*{Critères de validation technique}
+À chaque livraison, vérifier la version HTML, les pods disponibles et les appels HTTPS. Pour qualifier l’élasticité, observer le HPA, un pod en attente de capacité, puis la variation du nombre de nœuds. Pour le CDN, conserver le nom d’hôte réellement utilisé par le navigateur et les en-têtes de deux lectures successives du même objet cacheable.
+
+\subsection*{Bilan}
+Le compartiment et le réseau isolent la plateforme, OKE héberge les API privées et PostgreSQL attribue une base à chaque domaine. La chaîne CI/CD assure une livraison traçable du code à OKE. Son principal compromis est la granularité de déploiement commune, à faire évoluer en priorité pour rendre les services réellement livrables indépendamment.
+
+\end{document}

@@ -1,0 +1,420 @@
+% Moka Coffee Shop | Rapport UH2C / ENSET 2026-2027
+% Compiler depuis docs/ avec "tectonic Rapport-Moka-OCI.tex"
+% ou deux fois "pdflatex Rapport-Moka-OCI.tex" avec une distribution TeX Live récente.
+% Conserver les dossiers apercus/, figures/ et architecture/ à côté de cette source.
+% Les éléments modifiables de la page de garde se trouvent ci-dessous.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\ifdefined\XeTeXversion\else\usepackage[utf8]{inputenc}\fi
+\usepackage{lmodern}
+\usepackage[a4paper,left=21mm,right=21mm,top=23mm,bottom=23mm,headheight=23pt,headsep=7mm,footskip=12mm]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{array,tabularx,booktabs}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{hyperref}
+
+\newcommand{\auteur}{Youssef Falag}
+\newcommand{\encadrant}{Pr. Kamal El Guemmat}
+\newcommand{\annee}{2026--2027}
+\newcommand{\versionapp}{b9a5760}
+\newcommand{\urlmoka}{https://ax4p6vudjidq.objectstorage.af-casablanca-1.oci.customer-oci.com/n/ax4p6vudjidq/b/ecommerce-dev-frontend/o/index.html}
+\definecolor{pin}{HTML}{144637}
+\definecolor{texte}{HTML}{21342F}
+\definecolor{cuivre}{HTML}{995126}
+\definecolor{menthe}{HTML}{E9F3EC}
+\definecolor{miel}{HTML}{FFF1DA}
+\definecolor{leger}{HTML}{F2F5F3}
+\definecolor{cendre}{HTML}{50665F}
+\definecolor{filet}{HTML}{BCD0C6}
+\hypersetup{pdftitle={Moka Coffee Shop - Conception et déploiement sur Oracle Cloud Infrastructure},
+ pdfauthor={\auteur},pdfsubject={Ingénierie des infrastructures Big Data et Cloud},
+ colorlinks=true,urlcolor=pin,linkcolor=pin,bookmarksopen=true}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\bfseries\color{pin}MOKA \enspace / \enspace INFRASTRUCTURE CLOUD}
+\fancyhead[R]{\small\sffamily\color{cendre}UH2C \enspace ENSET}
+\fancyfoot[L]{\small\sffamily\color{cendre}Oracle Cloud Infrastructure \enspace / \enspace Casablanca}
+\fancyfoot[R]{\small\sffamily\bfseries\color{pin}\annee\qquad \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{filet}\leaders\hrule height \headrulewidth\hfill}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{6pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\entete}[1]{\textcolor{white}{\sffamily\bfseries #1}}
+\newcommand{\rubrique}[1]{\par\addvspace{7pt}{\sffamily\bfseries\large\color{pin}#1\par}\nobreak}
+\newcommand{\source}[1]{\par{\footnotesize\sffamily\color{cendre}#1\par}}
+\newcommand{\legende}[2]{\par{\small\sffamily\color{cendre}\textbf{\color{cuivre}Figure #1.} #2\par}}
+\newcommand{\focus}[2]{\par\addvspace{6pt}\begingroup\setlength{\fboxsep}{10pt}%
+  \colorbox{menthe}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\raggedright\textbf{\color{pin}#1}\enspace #2}}\par\endgroup}
+\newcommand{\debut}[3]{\clearpage\phantomsection\pdfbookmark[1]{#3}{#1}\label{#1}%
+  {\sffamily\small\bfseries\color{cuivre}#2\par}\vspace{1mm}%
+  {\fontsize{24}{27}\selectfont\bfseries\color{pin}#3\par}\vspace{2mm}}
+\newcommand{\som}[2]{\par\hyperref[#1]{\textsf{#2}\hfill\textbf{\pageref*{#1}}}\par}
+\newcommand{\lien}[2]{\href{#1}{\textbf{\textcolor{pin}{#2}}}}
+\newcommand{\refdoc}[1]{\hyperref[refs]{\textsuperscript{[#1]}}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\tblstart}{\small\rowcolors{2}{leger}{white}}
+\newcommand{\capture}[2]{\par\noindent\makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=#1,keepaspectratio]{#2}}\par}
+\begin{document}
+\color{texte}\raggedright
+\thispagestyle{empty}
+\pdfbookmark[0]{Moka Coffee Shop}{couverture}
+{\sffamily\bfseries\color{pin}UNIVERSITÉ HASSAN II DE CASABLANCA\hfill ENSET\par}
+{\sffamily\small Ingénierie des infrastructures Big Data et Cloud\hfill \annee\par}
+\vspace{4mm}
+{\color{cuivre}\rule{24mm}{1.4pt}}\par
+\vspace{6mm}
+{\sffamily\bfseries\color{cuivre}RAPPORT DE TRAVAUX PRATIQUES\par}
+{\fontsize{38}{42}\selectfont\color{pin}\bfseries Moka Coffee Shop\par}
+\vspace{1mm}
+{\fontsize{21}{25}\selectfont Conception et déploiement d'une application\\sur Oracle Cloud Infrastructure\par}
+\vspace{6mm}
+\includegraphics[width=\linewidth]{figures/moka-couverture.jpg}
+\vspace{5mm}
+
+{\large Migration d'une caisse de café vers une architecture de microservices sur Kubernetes managé.\par}
+\vfill
+\begin{minipage}[t]{0.48\linewidth}
+  {\small\sffamily\color{cendre}RÉALISÉ PAR\par}
+  {\large\bfseries\auteur\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+  {\small\sffamily\color{cendre}ENCADRÉ PAR\par}
+  {\large\bfseries\encadrant\par}
+\end{minipage}
+\vspace{7mm}
+
+{\small\sffamily\color{cendre}Casablanca, décembre 2026\hfill Version de travail 1.0\par}
+
+\debut{intro}{01 \quad INTRODUCTION}{Contexte et objectifs de la migration}
+
+L'entreprise X veut rendre sa caisse accessible depuis plusieurs postes sans dépendre de la machine sur laquelle l'application a été installée. Le personnel doit pouvoir ouvrir un ticket, retrouver une commande en attente et enregistrer son règlement. Le responsable doit pouvoir suivre les ventes en dirhams, y compris lorsqu'une commande est réglée le lendemain de sa création.
+
+\textbf{La question technique} est de savoir comment publier cette application sur Internet tout en gardant les bases de données et l'administration de Kubernetes sur des réseaux privés. Nous avons choisi la région OCI de Casablanca et conservé le découpage en trois services Java pour pouvoir les dimensionner et les déployer séparément à terme.
+
+\rubrique{Objectifs et résultats observables}
+{\tblstart
+\begin{tabularx}{\linewidth}{L{42mm}Y}
+\rowcolor{pin}\entete{Objectif}&\entete{Critère de vérification}\\
+Accès à distance & La page de connexion se charge en HTTPS depuis un navigateur sans session Oracle.\\
+Séparation des données & Customer, Inventory et Billing disposent chacun de leur propre base PostgreSQL et de leurs paramètres de connexion.\\
+Livraison reproductible & Le même identifiant Git relie la page publiée, les trois images du registre et le déploiement OKE.\\
+Disponibilité & Les répliques et les sondes limitent les interruptions applicatives. La reprise de la base reste à valider.\\
+\end{tabularx}\par}
+
+\focus{Périmètre du MVP.}{La version \code{\versionapp} a été déployée sur OCI. Le CDN et le Cluster Autoscaler sont inscrits à la prochaine étape du projet. Ce rapport décrit leur intégration future.}
+
+\rubrique{Sommaire}
+{\small
+\som{app}{02 \quad Application, dépendances et parcours de vente}
+\som{dimension}{03 \quad Dimensionnement, coûts et choix du modèle cloud}
+\som{arch}{04 \quad Architecture déployée et réseau OCI}
+\som{donnees}{05 \quad Bases de données, identité et sécurité}
+\som{impl}{06 \quad Mise en \oe{}uvre de la migration}
+\som{cicd}{07 \quad Livraison continue et traçabilité}
+\som{preuve}{08 \quad Preuve d'accès sur Internet}
+\som{valid}{09 \quad Validation fonctionnelle et technique}
+\som{evol}{10 \quad Disponibilité et évolutions planifiées}
+\som{refs}{11 \quad Conclusion et références}
+\som{annexe}{Annexe \quad Architecture cible V5}
+}
+
+\debut{app}{02 \quad ANALYSE DE L'APPLICATION}{De la commande au règlement}
+
+Moka est une application de gestion interne. Le personnel utilise une interface React en français, depuis un ordinateur ou un téléphone. Un compte de consultation permet au responsable de lire les chiffres sans pouvoir modifier un tarif ni enregistrer une vente.
+
+\capture{86mm}{apercus/caisse.png}
+\legende{1}{Caisse Moka. La capture utilise des données de démonstration. Le ticket contient deux cappuccinos à 24~DH et un croissant à 14~DH.}
+
+\rubrique{Trois responsabilités métier}
+\textbf{Customer} vérifie les identifiants de l'équipe et gère les fiches des clients. Un client de passage peut acheter sans communiquer son nom ni son adresse électronique. Billing utilise alors l'identifiant réservé \code{0}.
+
+\textbf{Inventory} initialise douze références de boissons et de pâtisseries. Le service conserve les tarifs modifiés lors des redémarrages. La quantité fixe un plafond par ticket. Une valeur nulle suspend la vente de l'article.
+
+\textbf{Billing} interroge Inventory et, si nécessaire, Customer avant de créer le ticket. Il conserve le prix de chaque ligne au moment de la vente. Si le prix affiché par la caisse a changé, la validation s'interrompt et le vendeur doit actualiser la carte.
+
+\rubrique{Dépendances d'exécution}
+Le frontend utilise React~19 et Vite~6. Node.js~22 et npm servent à construire les fichiers statiques. Le navigateur les exécute sans serveur Node.js en production. Les API reposent sur Java~21, Spring Boot~4, Spring Security, Spring Data JPA et le pilote PostgreSQL. OpenFeign assure les échanges internes de Billing.
+
+\source{Sources du projet \quad \code{frontend/package.json}, \code{inventory-service/.../CafeMenu.java}, \code{billing-service/.../BillingService.java} et les trois fichiers Maven \code{pom.xml}.}
+
+\debut{dimension}{03 \quad CONCEPTION}{Dimensionnement et choix du cloud}
+
+Nous avons retenu un modèle mixte. OCI gère le plan de contrôle Kubernetes et le moteur PostgreSQL. L'équipe garde la responsabilité des images, de la taille des n\oe{}uds, des règles réseau et de la continuité du service. Cette répartition permet de conserver les trois applications Java existantes.\refdoc{1}
+
+\rubrique{Pourquoi combiner IaaS, PaaS et DBaaS ?}
+{\tblstart
+\begin{tabularx}{\linewidth}{L{38mm}Y}
+\rowcolor{pin}\entete{Option}&\entete{Arbitrage pour l'entreprise X}\\
+Machines virtuelles seules & Flexibilité maximale, mais l'équipe devrait exploiter elle-même l'orchestrateur, le routage des conteneurs et les mises à jour de la base.\\
+OKE et n\oe{}uds gérés & Le plan de contrôle managé réduit le travail d'administration. Les machines du pool restent dimensionnables et les services réutilisent leurs images.\\
+PostgreSQL managé & Le modèle relationnel reste compatible avec JPA. Un système partagé limite les ressources initiales, au prix d'une dépendance commune.\\
+Caisse SaaS & Une solution prête à l'emploi simplifierait l'exploitation, mais remplacerait les règles de gestion et les API que le projet doit migrer.\\
+\end{tabularx}\par}
+
+\rubrique{Ressources retenues pour le MVP}
+{\tblstart
+\begin{tabularx}{\linewidth}{L{41mm}L{51mm}Y}
+\rowcolor{pin}\entete{Composant}&\entete{Configuration}&\entete{Rôle ou contrainte}\\
+Pool système & 1 n\oe{}ud, 1 OCPU, 8~Go & Composants du cluster.\\
+Pool applicatif & 2 n\oe{}uds, chacun avec 1 OCPU et 8~Go & Répartition des répliques et accès privé à PostgreSQL.\\
+PostgreSQL 18 & 1 instance, 1 OCPU, 16~Go & Trois bases logiques.\\
+Build OCI DevOps & 1 OCPU, 8~Go & Capacité utilisée pendant les builds.\\
+Frontend & 21 fichiers, environ 1,37~Mo & Taille du build local, hors versions antérieures.\\
+\end{tabularx}\par}
+
+\rubrique{Capacité et maîtrise des coûts}
+Chaque pod applicatif demande 200~m de CPU et 256~Mio de mémoire, avec une limite mémoire de 768~Mio. Pour six pods, les demandes totalisent 1,2~vCPU et 1,5~Gio. À dix-huit pods, elles atteignent 3,6~vCPU et 4,5~Gio, hors composants système. Ce calcul ne garantit pas que tous les pods pourront être placés.
+
+La capacité disque nécessaire dépend du volume quotidien de tickets, du nombre de lignes, des index et de la rétention. Nous proposons de mesurer la croissance hebdomadaire, puis de dimensionner le stockage sur cette base. Les principaux postes de coût à suivre sont les n\oe{}uds, la base, le répartiteur, les builds et les versions conservées dans le bucket.
+
+\debut{arch}{04 \quad ARCHITECTURE DÉPLOYÉE}{Du navigateur aux bases privées}
+
+La région \code{af-casablanca-1} héberge les ressources du projet. Le navigateur télécharge React depuis Object Storage, puis adresse les requêtes métier à un répartiteur HTTPS. Le contrôleur OCI Native Ingress configure ses règles de routage vers les pods disponibles.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small\sffamily,
+ bloc/.style={draw=pin!45,fill=menthe,rounded corners=3pt,minimum width=4.45cm,minimum height=1.11cm,align=center,inner sep=3pt},
+ fort/.style={bloc,fill=pin,text=white,draw=pin},
+ base/.style={bloc,fill=miel,draw=cuivre!50,minimum height=0.92cm},
+ fleche/.style={-{Stealth[length=2mm]},line width=.85pt,draw=pin},
+ txt/.style={font=\footnotesize\sffamily,text=cendre,fill=white,inner sep=2pt}]
+\node[fort] (ui) at (0,0) {\textbf{Navigateur}\\React};
+\node[base] (os) at (-5.55,0) {\textbf{Object Storage}\\Interface et photos};
+\node[fort] (lb) at (0,-2) {\textbf{Load Balancer}\\HTTPS 443 et WAF};
+\node[bloc] (ic) at (5.55,-2) {\textbf{Native Ingress}\\Règles de routage};
+\draw[fleche] (ui) -- (os);
+\draw[fleche] (ui) -- node[right,txt]{Appels API} (lb);
+\draw[fleche,dashed] (ic) -- (lb);
+\draw[draw=filet,rounded corners=4pt] (-8,-3.58) rectangle (8,-5.72);
+\node[bloc] (c) at (-5.55,-4.58) {\textbf{Customer}\\Clients et accès, 8082};
+\node[bloc] (b) at (0,-4.58) {\textbf{Billing}\\Tickets et règlements, 8084};
+\node[bloc] (i) at (5.55,-4.58) {\textbf{Inventory}\\Carte et tarifs, 8083};
+\draw[fleche] (lb.south) -- (0,-2.95) -| (c.north);
+\draw[fleche] (lb.south) -- (b.north);
+\draw[fleche] (0,-2.95) -| (i.north);
+\node[txt] at (-5.55,-3.56) {/api/customers};
+\node[txt] at (0,-3.56) {/bills};
+\node[txt] at (5.55,-3.56) {/api/products};
+\draw[fleche,dashed] (b) -- (c);
+\draw[fleche,dashed] (b) -- (i);
+\node[txt] at (0,-5.43) {OKE privé \enspace / \enspace namespace commerce};
+\node[base] (dc) at (-5.55,-6.74) {\textbf{customer}};
+\node[base] (db) at (0,-6.74) {\textbf{billing}};
+\node[base] (di) at (5.55,-6.74) {\textbf{inventory}};
+\draw[fleche] (c) -- (dc);
+\draw[fleche] (b) -- (db);
+\draw[fleche] (i) -- (di);
+\node[txt] at (0,-7.57) {Trois bases logiques sur un système PostgreSQL privé};
+\end{tikzpicture}
+\end{center}
+\legende{2}{Architecture du MVP. Les pointillés indiquent la configuration de l'Ingress et les appels internes de Billing. Les flèches suivent le sens des requêtes.}
+
+\rubrique{Découpage du réseau virtuel}
+Le VCN \code{10.0.0.0/16} sépare le point d'entrée public des composants privés. Les groupes de sécurité réseau (NSG) distinguent les flux de l'application et ceux d'administration.
+
+{\tblstart
+\begin{tabularx}{\linewidth}{L{39mm}L{34mm}Y}
+\rowcolor{pin}\entete{Zone}&\entete{Sous-réseau}&\entete{Usage}\\
+Répartiteur & \code{10.0.2.0/24} & Entrée HTTPS publique sur le port 443.\\
+API OKE & \code{10.0.3.0/28} & Administration privée sur le port 6443.\\
+N\oe{}uds & \code{10.0.10.0/24} & Machines des deux pools gérés.\\
+Pods & \code{10.0.16.0/20} & Adressage natif du VCN.\\
+PostgreSQL & \code{10.0.40.0/24} & Connexions SQL privées sur le port 5432.\\
+Bastion & \code{10.0.50.0/24} & Tunnel d'administration temporaire.\\
+\end{tabularx}\par}
+La passerelle Internet dessert le sous-réseau public. La NAT Gateway assure les sorties Internet des sous-réseaux privés concernés. La Service Gateway donne accès aux services Oracle couverts par les tables de routage.
+
+\debut{donnees}{05 \quad DONNÉES ET SÉCURITÉ}{Une base PostgreSQL par service}
+
+\focus{Choix de conception.}{Chaque microservice possède sa propre base de données PostgreSQL. Les bases \code{customer}, \code{inventory} et \code{billing} sont distinctes et résident sur un même système OCI Database with PostgreSQL 18.}
+
+\rubrique{Propriété des données}
+{\tblstart
+\begin{tabularx}{\linewidth}{L{31mm}L{37mm}Y}
+\rowcolor{pin}\entete{Service}&\entete{Base et tables}&\entete{Données sous sa responsabilité}\\
+Customer & \code{customer}\newline Table \code{customer} & Identifiant, nom et adresse électronique du client. Les comptes de l'équipe sont gérés à part.\\
+Inventory & \code{inventory}\newline Table \code{product} & Référence, libellé, prix et quantité maximale par ticket.\\
+Billing & \code{billing}\newline Tables \code{bill} et \code{product\_item} & Client, dates de création et de paiement, références des produits, quantités et prix unitaires.\\
+\end{tabularx}\par}
+
+Les scripts d'initialisation créent les bases et leurs rôles applicatifs. Les services disposent de paramètres JDBC distincts et passent par les API pour demander les données d'un autre domaine. Ainsi, une modification du prix dans Inventory ne change pas le montant historique d'un ticket. Le libellé affiché, en revanche, provient de la carte courante.
+
+\rubrique{Authentification du personnel}
+Le formulaire adresse les identifiants à \code{POST /api/customers/auth/login}. Customer compare le mot de passe à une empreinte PBKDF2 avec sel et signe un jeton JWT avec sa clé privée. Le jeton reste en mémoire dans le navigateur pendant 30 minutes au maximum. Chaque API vérifie la signature, l'émetteur, l'audience, la validité temporelle et les permissions.
+
+Le profil \code{admin} peut gérer la carte, les clients et les règlements. Le profil \code{viewer} dispose de droits de lecture. La connexion ne requiert aucun compte Oracle. Une déconnexion efface la session du navigateur, mais un jeton déjà émis reste valable jusqu'à son expiration.
+
+\rubrique{Secrets, filtrage et chiffrement}
+Les manifestes External Secrets relient les identifiants des bases à OCI Vault. Kubernetes fournit séparément le secret de connexion de Moka. Seul Customer reçoit la clé privée et les empreintes des mots de passe. Les trois API reçoivent la clé publique.
+
+Le répartiteur termine le TLS public. Le contrôle OCI a confirmé un WAF actif avec une règle bloquante contre les injections SQL. Les flux du répartiteur vers les pods et les appels internes de Billing utilisent encore HTTP. Nous proposons de chiffrer ces liaisons et de tester des règles réseau restrictives entre les services.
+
+\source{Éléments vérifiables \quad \code{sql/}, \code{infra/postgres.tf}, \code{k8s/ci-release-template.yaml} et \code{LoginController.java}.}
+
+\debut{impl}{06 \quad IMPLÉMENTATION}{Passage du poste local à OCI}
+
+\rubrique{1. Préparer l'application et ses configurations}
+Nous avons séparé les paramètres propres à chaque environnement de l'image applicative. En local, Docker Compose lance trois bases PostgreSQL~16 et les trois services Java. Vite redirige les appels vers les ports 8082, 8083 et 8084. Le guide \code{docs/demarrage-local.md} fournit un complément Compose pour les clés de connexion de développement.
+
+\rubrique{2. Provisionner le réseau et le cluster}
+Dans le compartiment \code{ecommerce-dev}, Terraform décrit les sous-réseaux, les passerelles, les règles NSG et les pools de n\oe{}uds. Après initialisation du backend d'état OCI, nous examinons le plan avant application. Le choix \code{is\_public\_ip\_enabled = false} réserve l'API Kubernetes au réseau privé.
+
+\capture{59mm}{figures/cluster.png}
+\legende{3}{Extrait du fichier Terraform livré. Le cluster Enhanced utilise le réseau natif du VCN et un point d'administration privé.}
+
+\rubrique{3. Initialiser les données et préparer les pods}
+Nous avons créé le système PostgreSQL dans le sous-réseau privé, puis exécuté les scripts d'amorçage et de création des tables de chaque service. Les paramètres de connexion et le certificat de l'autorité de la base sont fournis aux charges applicatives. Les déploiements utilisent le namespace \code{commerce}.
+
+\rubrique{4. Exposer les API et publier React}
+Le contrôleur Ingress configure les routes \code{/api/customers}, \code{/api/products} et \code{/bills}. Nous avons retenu un nom \code{sslip.io} associé à l'adresse publique afin de configurer le routage HTTPS par nom d'hôte. Le frontend dispose de sa propre URL Object Storage. La configuration CORS autorise cette origine sur les API.
+
+\source{Fichiers de référence \quad \code{infra/network.tf}, \code{infra/oke.tf}, \code{infra/nsg.tf}, \code{k8s/} et \code{sql/}. Les valeurs privées de déploiement sont exclues du rapport.}
+
+\debut{cicd}{07 \quad AUTOMATISATION DEVOPS}{Du commit à la mise en service}
+
+Le webhook GitHub signé déclenche OCI DevOps à chaque envoi sur la branche \code{main}. Le build exécute les tests Maven, contrôle le format et la validité de Terraform, vérifie les indicateurs de vente avec Node.js et compile React. La modification de l'infrastructure reste soumise à une application Terraform séparée.
+
+\begin{center}
+\begin{tikzpicture}[font=\small\sffamily,box/.style={rounded corners=2pt,align=center,minimum height=1.25cm,minimum width=3.48cm,fill=menthe,draw=pin!40},edge/.style={-{Stealth},draw=pin,thick}]
+\node[box] (git) at (0,0) {\textbf{GitHub}\\Branche main};
+\node[box] (ci) at (4.12,0) {\textbf{OCI DevOps}\\Tests et build};
+\node[box] (pub) at (8.24,0) {\textbf{Publication}\\Bucket puis OCIR};
+\node[box] (cd) at (12.36,0) {\textbf{OKE privé}\\Mise à jour};
+\draw[edge] (git)--(ci);\draw[edge] (ci)--(pub);\draw[edge] (pub)--(cd);
+\end{tikzpicture}
+\end{center}
+
+\capture{57mm}{figures/publication.png}
+\legende{4}{Extraits du fichier \code{build\_spec.yaml}. Podman produit trois images. La commande finale publie le point d'entrée HTML après les fichiers qu'il référence.}
+
+\rubrique{Vérification de la livraison du 12 décembre 2026}
+Les métadonnées de la livraison permettent de relier les composants à une même révision. Les heures ci-dessous sont exprimées en UTC.
+
+{\tblstart
+\begin{tabularx}{\linewidth}{L{41mm}Y L{30mm}}
+\rowcolor{pin}\entete{Étape}&\entete{Observation}&\entete{Résultat OCI}\\
+Build & Création à 22~h~39~min~05~s, dernière mise à jour à 22~h~55~min~21~s. & \code{SUCCEEDED}\\
+Registre OCIR & Trois images, une par service, avec le même SHA commençant par \code{b9a5760d}. & \code{AVAILABLE}\\
+Déploiement & Lancement à 22~h~55~min~12~s sur le cluster privé avec le SHA correspondant. & \code{SUCCEEDED}\\
+\end{tabularx}\par}
+
+\focus{Point de vigilance.}{Les fichiers React peuvent être visibles avant la fin du déploiement des API. Un retour arrière de l'étape OKE ne restaure pas le bucket. Nous proposons de publier les versions sous des chemins distincts, puis de basculer le point d'entrée après validation des services.}
+
+\source{Source \quad Relevé en lecture seule des API OCI DevOps et OCIR. L'intervalle de 16~min~16~s correspond aux horodatages du build, et non à une durée garantie de livraison.}
+
+\debut{preuve}{08 \quad DÉMONSTRATION}{Preuve d'accès depuis Internet}
+
+Nous avons ouvert l'adresse publique de Moka dans une nouvelle session Chromium, sans identifiants OCI et sans jeton applicatif. Le navigateur a chargé le document HTML, exécuté React et affiché le formulaire de connexion avec sa photographie.
+
+\capture{95mm}{figures/moka-public.png}
+\legende{5}{Capture de la page réellement publiée sur Object Storage, le 13 décembre 2026 à 00~h~05 UTC. Les champs du formulaire sont vides.}
+
+\rubrique{Relevé du contrôle public}
+{\tblstart
+\begin{tabularx}{\linewidth}{L{45mm}Y}
+\rowcolor{pin}\entete{Élément contrôlé}&\entete{Résultat observé}\\
+Réponse HTTPS & \code{HTTP 200}, contenu \code{text/html}, encodage UTF-8.\\
+Page rendue & Titre « Moka \textperiodcentered{} Coffee Shop », champ de mot de passe présent et photographie chargée.\\
+Révision Git & \code{b9a5760d2e4febc23ada16367184aed0d4b2a5f6}\\
+Hôte des API & \code{51-170-139-140.sslip.io}, distinct du site statique.\\
+\end{tabularx}\par}
+
+\rubrique{Reproduire le contrôle}
+\href{\urlmoka}{\textbf{\color{pin}Ouvrir Moka Coffee Shop en HTTPS}}\par
+{\small\ttfamily https://ax4p6vudjidq.objectstorage.af-casablanca-1.oci.customer-oci.com/\\n/ax4p6vudjidq/b/ecommerce-dev-frontend/o/index.html\par}
+L'adresse doit inclure \code{index.html}. Dans les outils de développement du navigateur, l'onglet Réseau permet de contrôler la réponse du document. La balise \code{meta} nommée \code{release} dans le code source indique la révision servie.
+
+\focus{Portée du contrôle.}{La page et ses ressources étaient accessibles au moment du relevé. Ce contrôle ne valide ni les identifiants de l'équipe ni une vente réelle. Aucune commande n'a été créée dans l'environnement distant pour le rapport.}
+
+\debut{valid}{09 \quad VALIDATION}{Comportement de la caisse}
+
+\capture{106mm}{apercus/tableau-de-bord.png}
+\legende{6}{Aperçu du tableau de bord avec des données de démonstration. Les montants illustrent le fonctionnement de l'interface et ne constituent pas des ventes réelles.}
+
+\rubrique{Comment lire les indicateurs}
+Les commandes sont comptées à la date de création. La somme encaissée, les articles vendus et le panier moyen utilisent la date de règlement à Casablanca. Pour le ticket de la figure 1, le calcul donne \(2 \times 24 + 14 = 62\)~DH. Un ticket ouvert lundi et payé mardi ajoute une commande lundi, puis 62~DH et trois articles vendus mardi.
+
+\rubrique{Tests exécutés et limites de validation}
+{\tblstart
+\begin{tabularx}{\linewidth}{L{42mm}Y}
+\rowcolor{pin}\entete{Contrôle}&\entete{Résultat et portée}\\
+Java et Spring & Quatre tests réussis dans les rapports Maven. Ils couvrent la connexion simulée, les droits, la conservation des tarifs, les tickets et le règlement répété.\\
+Indicateurs React & Trois tests Node.js réussis. Ils vérifient la date locale, le paiement différé et les périodes sans vente.\\
+Accès public & Page reçue en HTTPS et révision vérifiée. Le parcours complet de caisse en production reste à tester.\\
+\end{tabularx}\par}
+\source{Sources \quad Rapports Maven Surefire des trois modules, \code{frontend/sales.test.js}, \code{frontend/sales.js} et captures de démonstration du dépôt.}
+
+\debut{evol}{10 \quad LIMITES ET PERSPECTIVES}{Disponibilité et montée en charge}
+
+\rubrique{Ce qui fonctionne aujourd'hui}
+Le cluster comporte trois n\oe{}uds actifs, un pour le système et deux pour les applications, répartis entre trois domaines de panne. Les sondes Kubernetes contrôlent le démarrage, la disponibilité et la santé des conteneurs. Une contrainte de placement répartit les répliques par nom de n\oe{}ud.
+
+La configuration du Horizontal Pod Autoscaler (HPA) prévoit de deux à six pods par service avec une cible CPU moyenne de 65\,\% des demandes. Cette cible concerne la consommation des pods. Elle n'entraîne pas à elle seule la création d'une nouvelle machine.\refdoc{2}
+
+\rubrique{Évolution prévue 1 \quad Cluster Autoscaler}
+Nous prévoyons de conserver un n\oe{}ud système fixe et de faire varier le pool applicatif de deux à trois n\oe{}uds. Le cluster comptera ainsi \textbf{trois à quatre n\oe{}uds au total}. Lorsqu'un pod ne peut être placé par manque de capacité, le Cluster Autoscaler pourra agrandir le pool si un nouveau n\oe{}ud répond à ses contraintes et si le quota OCI le permet.\refdoc{3}
+
+Il faudra définir les droits IAM et les bornes du pool, puis éviter que Terraform ne rétablisse sa taille initiale à chaque application. Le test attendu devra montrer un pod en attente, l'ajout d'un n\oe{}ud, le placement du pod puis le retour au minimum après la baisse de charge. Le quatrième n\oe{}ud augmentera le coût de calcul pendant sa présence.
+
+\rubrique{Évolution prévue 2 \quad CDN et origine privée}
+Aujourd'hui, le bucket autorise les lectures par URL et interdit la liste anonyme. Les fichiers portent la directive \code{no-store}. Nous prévoyons d'interposer un CDN, de rendre l'origine privée et de réserver les lectures au CDN par requêtes signées. Le navigateur recevra les images, polices et fichiers versionnés depuis le cache. Le HTML sera revalidé afin de pointer vers la bonne version.
+
+Avant la bascule, nous vérifierons que le bucket refuse une lecture anonyme directe, que les fichiers versionnés sont servis depuis le cache et qu'une ressource absente renvoie bien une erreur 404. Les API authentifiées resteront hors cache.
+
+\rubrique{Priorité opérationnelle \quad Reprise des données}
+Le contrôle de PostgreSQL a relevé une seule instance et une politique de sauvegarde \code{NONE}. Aucune sauvegarde du projet n'était visible lors du relevé. L'équipe doit définir la perte de données acceptable (RPO) et le délai de reprise (RTO), activer les sauvegardes puis mesurer une restauration sur un système isolé.\refdoc{4}
+
+\focus{Décision proposée.}{Sécuriser la restauration des ventes avant d'augmenter la capacité. La répartition des pods ne résout pas la perte de l'instance de données partagée.}
+
+\debut{refs}{11 \quad BILAN}{Conclusion et références}
+
+L'entreprise X dispose d'une caisse accessible par Internet et d'une chaîne de livraison qui relie le code source à trois services déployés sur un cluster privé. La publication indépendante de React permet au navigateur de charger la page même si un service métier est momentanément indisponible. Une commande, en revanche, dépend encore des services qui contrôlent son contenu.
+
+Le principal compromis concerne les données. Chaque service contrôle sa base logique et ses règles métier, tandis qu'une instance partagée limite les ressources à administrer. Cette économie concentre le risque de panne. Une exploitation plus exigeante demandera une restauration éprouvée et une étude du passage à plusieurs n\oe{}uds de base de données.
+
+\rubrique{Difficultés rencontrées et enseignements}
+{\tblstart
+\begin{tabularx}{\linewidth}{L{44mm}Y}
+\rowcolor{pin}\entete{Difficulté}&\entete{Réponse apportée et suite à donner}\\
+Routage HTTPS & Le routage par nom d'hôte a remplacé la tentative d'utiliser directement une adresse IP dans la règle Ingress. La gestion d'un domaine dédié accompagnera le CDN.\\
+Séparation du frontend & L'origine du navigateur a changé. Les URL d'API, les en-têtes CORS et les types MIME ont été adaptés. Le document HTML est publié après les ressources.\\
+Traçabilité des images & Les autorisations du pipeline sur OCIR ont été ajustées. Le SHA Git sert maintenant de référence pour comparer le build, le registre et le déploiement.\\
+Exploitation quotidienne & Les comptes partagés, l'absence de décrément automatique du stock et le risque de doublon lors d'une nouvelle tentative de création limitent le MVP.\\
+\end{tabularx}\par}
+
+La prochaine itération devra aussi introduire des alertes sur les erreurs d'encaissement, des comptes nominatifs et une clé d'idempotence pour les créations de tickets. L'intégration du Cluster Autoscaler et du CDN sera validée séparément. Le projet ne revendique pas un objectif de disponibilité chiffré sans mesure de charge et de reprise.
+
+\rubrique{Sources techniques et pièces du projet}
+{\small
+[1] Oracle. \lien{https://docs.oracle.com/en-us/iaas/Content/ContEng/Concepts/contengoverview.htm}{Présentation d'Oracle Kubernetes Engine}.\par
+[2] Kubernetes. \lien{https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/}{Horizontal Pod Autoscaling}.\par
+[3] Oracle. \lien{https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengusingclusterautoscaler.htm}{Utilisation du Cluster Autoscaler avec OKE}.\par
+[4] Oracle. \lien{https://docs.oracle.com/en-us/iaas/Content/postgresql/backups.htm}{Sauvegardes d'OCI Database with PostgreSQL}.\par
+\lien{https://github.com/yousseffalag/ecommerce-oke/tree/b9a5760d2e4febc23ada16367184aed0d4b2a5f6}{Dépôt Moka, révision \versionapp}. Les preuves de livraison proviennent des API OCI. Les captures métier utilisent les jeux de démonstration. Crédits des images dans \code{frontend/photos/SOURCES.md}. Photo de couverture sur \lien{https://images.unsplash.com/photo-1515823662972-da6a2e4d3002}{Unsplash}.\par}
+
+\debut{annexe}{ANNEXE \quad DOCUMENT DE CONCEPTION}{Architecture cible V5}
+
+\capture{108mm}{architecture/OCI_Architecture_Globale_V5.jpg}
+\legende{7}{Vue globale de la cible OCI fournie pour le projet. Agrandir la page ou consulter le fichier Draw.io pour lire les flux détaillés et les deux vues complémentaires.}
+
+\rubrique{Correspondance avec la version livrée}
+{\tblstart
+\begin{tabularx}{\linewidth}{L{33mm}L{59mm}Y}
+\rowcolor{pin}\entete{Domaine}&\entete{MVP déployé à Casablanca}&\entete{Cible ou évolution}\\
+Diffusion & Bucket public en lecture directe, sans liste anonyme. & CDN, cache et origine privée.\\
+Identité & Comptes locaux et jeton signé par Customer. & La V5 illustre OIDC et PKCE, écartés du parcours actuel.\\
+Métier & Customer, Inventory et Billing. Le vendeur confirme un règlement reçu. & Exemple User, Order et Payment. Aucun prestataire ne débite de carte dans le MVP.\\
+PostgreSQL & Trois bases distinctes sur un système à une instance. & Systèmes multin\oe{}uds séparés à étudier selon le budget.\\
+Élasticité & HPA configuré, trois n\oe{}uds gérés. & Cluster Autoscaler planifié, de trois à quatre n\oe{}uds au total.\\
+\end{tabularx}\par}
+
+\source{Source \quad \code{docs/architecture/OCI\_Architecture\_Globale\_V5.drawio}. La mention de Paris sur la vue complémentaire décrit une hypothèse de conception. L'environnement utilisé dans le rapport est celui de Casablanca.}
+\end{document}
